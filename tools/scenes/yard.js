@@ -1,0 +1,3 @@
+// the yard at eight places, with a normal crowd
+const G = T.G; T.go(80); snap('00title'); startRun(1); const h = G.heroes[0]; let n = 0;
+for (const [x, y] of [[512, 440], [232, 270], [792, 270], [232, 600], [792, 600], [110, 430], [900, 430], [512, 620]]) { h.x = x; h.y = y; h.hp = 9; G.slop.length = 0; Director.cd = 9; for (let i = 0; i < 12; i++) { const a = i / 12 * TAU; G.slop.push(makeSlop(['hand', 'steve', 'sign', 'banana'][i % 4], x + Math.cos(a) * (70 + i % 3 * 30), y + Math.sin(a) * (50 + i % 3 * 20), { st: 'walk' })); } for (let i = 0; i < 60; i++) { World.update(1 / 60, G.heroes); } T.go(2); snap('y' + n++); }

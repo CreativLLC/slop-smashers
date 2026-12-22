@@ -1,0 +1,2 @@
+// the small "you are here" arrow in a crowd, one and two players
+startRun(!!ARG); const G = T.G; for (const k of ['hand', 'banana', 'steve', 'sign']) { G.seen['meet_' + k] = true; Director.met[k] = true; } G.time = 100; UI.reset(); T.go(20); const h = G.heroes[0]; h.guide = { move: 9, hop: 9, slam: 9 }; h.inv = 99; for (let i = 0; i < 12; i++) G.slop.push(makeSlop(['hand', 'steve'][i % 2], h.x + Math.cos(i) * 30, h.y + Math.sin(i) * 24, {})); for (let i = 0; i < 50; i++) { T.go(1); T.render(); } snap('arrow' + ARG); log('near', G.slop.length, 'value', h.lost);

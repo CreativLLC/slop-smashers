@@ -1,0 +1,1 @@
+startRun(); let i = 0; const G = T.G; playRun(['ok'], 300, n => { if (n % 330 === 0 && i < 40) { T.render(); snap('look' + String(i++).padStart(2, '0')); } }); log('time', G.time, 'smashed', G.stats.smashed, 'won', G.won);

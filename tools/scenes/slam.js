@@ -1,0 +1,3 @@
+const G = T.G; const id = (i) => String(i).padStart(2, '0'); startRun(); G.time = 5; ['hand', 'banana', 'steve', 'sign'].forEach(k => { G.seen['meet_' + k] = true; Director.met[k] = true; }); for (const k of ['firstPart', 'firstPair', 'charged', 'lastPart']) G.seen[k] = true; UI.reset();
+const h = G.heroes[0]; h.guide = { move: 9, hop: 9, slam: 9 }; h.x = 384; h.y = 430; T.go(70); G.slop.length = 0; Director.cd = 9;
+for (let i = 0; i < 18; i++) G.slop.push(makeSlop(['hand', 'banana', 'steve', 'sign'][i % 4], h.x + Math.cos(i) * (44 + i * 3), h.y + Math.sin(i) * (34 + i * 2), {})); h.inv = 9; T.go(50); h.inv = 9; h.charge = 1; tap('KeyE'); let k = 0; for (const n of [4, 6, 8, 6, 3, 2, 2, 12, 6, 8, 12, 20]) { T.go(n); snap('d' + id(k++)); }

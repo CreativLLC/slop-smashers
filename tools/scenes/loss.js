@@ -1,0 +1,3 @@
+// you lose a part: what do you see?
+const G = T.G; startRun(0); const h = G.heroes[0]; G.ready = true; h.guide.hop = 1; h.guide.move = 1; T.go(130); h.x = 400; h.y = 470; h.parts = [makePart('sign', false), makePart('hand', false), makePart('legs', false), makePart('banana', false)].map(p => p); Director.cd = 99; G.slop.length = 0; T.go(30); for (let i = 0; i < 7; i++) G.slop.push(makeSlop(['hand', 'steve', 'sign', 'banana'][i % 4], 440 + i * 24, 430 + i * 22, { st: 'walk' })); World.cam.x = 200; T.go(1); snap('0');
+h.inv = 0; h.hurt(h.x + 20, h.y); let k = 1; for (const f of [4, 10, 14, 20, 14, 8, 30, 60]) { T.go(f); snap(String(k++)); } h.parts.length = 0; h.inv = 0; T.go(10); snap(String(k++));

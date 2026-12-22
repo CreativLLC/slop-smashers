@@ -1,0 +1,4 @@
+// two players: name tags, one in a bubble, coming back, both out
+startRun(true); const G = T.G, [a, b] = G.heroes; T.go(60); snap('t00'); for (const t of ['hand', 'legs', 'sign']) { a.take({ type: t, good: true, x: a.x, y: a.y, z: 0 }); b.take({ type: t, good: false, x: b.x, y: b.y, z: 0 }); } b.x = 440; UI.reset(); T.go(40); UI.reset(); G.time = 60; T.go(200); snap('t01'); G.slop.push(makeSlop('hand', b.x + 8, b.y, {}));
+b.parts = []; b.inv = 0; b.st = 'ground'; b.hurt(b.x + 5, b.y); T.go(20); snap('t02'); T.go(60); snap('t03'); log('state', b.st); const f = Bot(a, 'ok', 'k1'); let n = 0; while (b.st === 'bubble' && n++ < 3000) { f(); T.go1(); if (n === 200) snap('t04'); } log('free after', n / 60, 's'); T.go(8); snap('t05'); T.go(40); snap('t06');
+a.parts = []; b.parts = []; a.inv = b.inv = 0; a.st = b.st = 'ground'; b.hurt(b.x + 5, b.y); T.go(20); a.inv = 0; a.hurt(a.x + 4, a.y); T.go(260); snap('t07'); log('over', G.over_);

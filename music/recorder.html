@@ -1,0 +1,64 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Piano recorder</title>
+<style>
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:#0c1130;color:#f4f8ff;font:18px/1.4 system-ui,sans-serif;padding:20px;max-width:620px;margin:auto}
+h1{font-size:24px;margin:0 0 4px}.dim{color:#a9b4da}
+#kind{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:16px 0}
+button{font:inherit;font-weight:600;color:inherit;background:#1c2659;border:2px solid #3b4a8a;border-radius:12px;padding:14px 8px;min-height:52px}button:focus-visible{outline:3px solid #ffd742}
+#kind button[aria-pressed=true]{background:#ffd742;color:#24123c;border-color:#fff6c0}
+#state{border-radius:18px;background:#131a44;border:2px solid #3b4a8a;padding:26px 16px;text-align:center;margin:8px 0 14px}#state b{display:block;font-size:30px;line-height:1.2}
+#state.on{background:#7a1230;border-color:#ff5a7c}#state.ok{border-color:#4fe6d4}
+#bar{height:10px;background:#0c1130;border-radius:5px;margin-top:14px;overflow:hidden}#bar i{display:block;height:100%;width:0;background:#4fe6d4}
+.row{display:flex;gap:8px;margin:8px 0}.row button{flex:1}#done{background:#e8582a;border-color:#ffb44c}[hidden]{display:none!important}
+li{margin:8px 0;display:flex;justify-content:space-between;align-items:center;gap:10px}ul{padding:0;list-style:none}li button{padding:8px 14px;min-height:44px}
+</style>
+<h1>Piano recorder</h1><div class="dim">1. Pick what the song is for. 2. Play. 3. Stop playing: it saves by itself.</div>
+<div id="kind"><button data-k="title">Title</button><button data-k="play">Playing</button><button data-k="boss">Boss</button><button data-k="win">Win</button></div>
+<div id="state" role="status"><b id="big">Looking for the piano</b><span id="small" class="dim">Connect the USB cable from the piano to this phone.</span><div id="bar"><i id="lvl"></i></div></div>
+<div class="row"><button id="done" hidden>Save now</button><button id="bin" hidden>Throw away</button></div>
+<div class="row"><button id="mic">No cable? Use the microphone</button></div>
+<ul id="list"></ul>
+<script>
+'use strict';
+const $ = id => document.getElementById(id), QUIET = 8000, PPQ = 480;
+let kind = 'title', ev = [], held = new Set(), last = 0, pedal = null, out = null, busy = false, rec = null, piano = '', lock = null, t0 = 0, playing = 0;
+const show = (big, small, cls = '') => { $('big').textContent = big; $('small').textContent = small; $('state').className = cls; };
+const idle = () => { $('done').hidden = $('bin').hidden = true; $('lvl').style.width = 0; $('mic').textContent = 'No cable? Use the microphone'; if (piano) show('Ready. Play!', piano + ' is connected.', 'ok'); else show('Looking for the piano', 'Connect the USB cable from the piano to this phone.'); };
+const pickKind = k => { kind = k; document.querySelectorAll('#kind button').forEach(b => b.setAttribute('aria-pressed', b.dataset.k === k)); };
+document.querySelectorAll('#kind button').forEach(b => b.onclick = () => pickKind(b.dataset.k)); pickKind('title');
+const awake = async () => { try { lock = lock && !lock.released ? lock : await navigator.wakeLock.request('screen'); } catch (e) {} };
+const notes = () => ev.filter(e => (e[1][0] & 0xF0) === 0x90 && e[1][2]).length, clock = ms => { const s = Math.floor(ms / 1000); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
+
+// ---- notes from the cable
+function onMidi(m) {
+  if (playing || rec) return; const d = [...m.data], k = d[0] & 0xF0, on = k === 0x90 && d[2] > 0, id = (d[0] & 15) * 128 + d[1], t = m.timeStamp || performance.now(); if (d[0] >= 0xF0) return;
+  if (on) held.add(id); else if (k === 0x80 || k === 0x90) held.delete(id);
+  if (!ev.length) { if (k === 0xB0 && d[1] === 64) pedal = d[2] ? d : null; if (!on) return; if (pedal) ev.push([t, pedal]); $('done').hidden = $('bin').hidden = false; awake(); }
+  if (on || held.size || k === 0x80) last = t; ev.push([t, d]); if (k === 0xB0 && d[1] === 64) pedal = d[2] ? d : null; if (on) $('lvl').style.width = d[2] / 1.27 + '%';
+}
+const vlq = n => { const o = [n & 127]; while ((n >>= 7) > 0) o.unshift(n & 127 | 128); return o; };
+function smf(L) { let b = [0, 255, 81, 3, 7, 161, 32], p = 0; for (const [t, d] of L) { const k = Math.max(p, Math.round((t - L[0][0]) * .96)); b.push(...vlq(k - p), ...d); p = k; } b.push(96, 255, 47, 0); const n = b.length; return new Uint8Array([77, 84, 104, 100, 0, 0, 0, 6, 0, 0, 0, 1, PPQ >> 8, PPQ & 255, 77, 84, 114, 107, n >>> 24, n >> 16 & 255, n >> 8 & 255, n & 255, ...b]); }
+async function finish() { const L = ev; ev = []; held.clear(); const n = L.filter(e => (e[1][0] & 0xF0) === 0x90 && e[1][2]).length; if (n < 5) { idle(); return; } await send(new Blob([smf(L)]), 'mid', clock(L[L.length - 1][0] - L[0][0]) + ', ' + n + ' notes', L); }
+
+// ---- sound from the microphone
+async function mic() {
+  if (rec) { rec.stop(); return; } let s; try { s = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } }); } catch (e) { show('No microphone', 'Allow the microphone in Chrome, then try again.'); return; }
+  const type = ['audio/webm;codecs=opus', 'audio/mp4'].find(t => MediaRecorder.isTypeSupported(t)) || '', bits = []; rec = new MediaRecorder(s, { mimeType: type, audioBitsPerSecond: 256000 }); t0 = performance.now(); awake(); rec.toss = false;
+  const ac = new AudioContext(), an = ac.createAnalyser(), buf = new Float32Array(2048); ac.createMediaStreamSource(s).connect(an); rec.meter = () => { an.getFloatTimeDomainData(buf); let m = 0; for (const v of buf) m = Math.max(m, Math.abs(v)); $('lvl').style.width = Math.min(100, m * 100) + '%'; return m; };
+  rec.ondataavailable = e => bits.push(e.data); rec.onstop = async () => { const toss = rec.toss, len = clock(performance.now() - t0); s.getTracks().forEach(t => t.stop()); ac.close(); rec = null; if (toss) idle(); else await send(new Blob(bits), type.includes('mp4') ? 'm4a' : 'webm', len + ', microphone'); };
+  rec.start(1000); $('mic').textContent = 'Stop and save'; $('bin').hidden = false;
+}
+// ---- send it to the PC. If that fails, the song stays here and you can try again
+async function send(blob, ext, info, L) {
+  busy = true; const k = kind, li = document.createElement('li'), txt = document.createElement('span'); li.append(txt); $('list').prepend(li); $('done').hidden = $('bin').hidden = true;
+  const go = async () => { show('Saving', info); try { const r = await fetch('/save/' + k + '/' + ext, { method: 'POST', headers: { 'X-Piano': '1' }, body: blob }); if (!r.ok) throw 0; txt.textContent = 'Saved: ' + (await r.text()).replace(/\..*/, '') + ' (' + info + ')'; if (again.parentNode) again.remove(); idle(); if (!piano || ext !== 'mid') show('Saved', 'It is on the PC now.', 'ok'); } catch (e) { txt.textContent = 'Not sent: ' + k + ' (' + info + ')'; li.append(again); show('Not sent yet', 'The PC did not answer. Press "Try again" below. Do not close this page.'); } busy = false; };
+  const again = document.createElement('button'); again.textContent = 'Try again'; again.onclick = go; if (L && out) { const b = document.createElement('button'); b.textContent = 'Hear it'; b.onclick = () => { if (playing || ev.length) return; const s = performance.now() + 300; for (const [t, d] of L) out.send(d, s + t - L[0][0]); playing = setTimeout(() => { playing = 0; idle(); }, L[L.length - 1][0] - L[0][0] + 1200); show('Your piano plays it', 'Wait until it ends.'); }; li.append(b); } await go();
+}
+$('done').onclick = () => ev.length && finish(); $('mic').onclick = mic; $('bin').onclick = () => { if (rec) { rec.toss = true; rec.stop(); } else { ev = []; held.clear(); idle(); } };
+setInterval(() => { const n = performance.now(); if (rec) { const m = rec.meter(); show('Recording ' + clock(n - t0), m > .97 ? 'Too loud. Move the phone away a little.' : 'Microphone', 'on'); } else if (ev.length) { const q = n - last; if (!held.size && q > QUIET || q > 60000) finish(); else show('Recording ' + clock(n - ev[0][0]), !held.size && q > 3000 ? 'Saves in ' + Math.ceil((QUIET - q) / 1000) : notes() + ' notes', 'on'); } }, 200);
+onbeforeunload = e => { if (ev.length || rec || busy) e.preventDefault(); };
+(async () => {
+  if (!navigator.requestMIDIAccess) { show('No cable on this browser', 'Open this page in Chrome. Or use the microphone.'); return; }
+  let a; try { a = await navigator.requestMIDIAccess(); } catch (e) { show('Chrome may not use the piano', 'Allow "MIDI devices" for this page, then open it again. Or use the microphone.'); return; }
+  const scan = () => { const I = [...a.inputs.values()].filter(i => i.state === 'connected' && !/through/i.test(i.name)); I.forEach(i => { i.onmidimessage = onMidi; }); piano = I.length ? I[0].name || 'The piano' : ''; out = [...a.outputs.values()].find(o => o.state === 'connected' && !/through/i.test(o.name)) || null; if (!ev.length && !rec && !busy && !playing) idle(); }; a.onstatechange = scan; scan();
+})();
+</script></html>

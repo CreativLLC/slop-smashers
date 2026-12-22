@@ -1,0 +1,4 @@
+// how long one frame takes at the busiest moment (calculate + draw), in milliseconds
+startRun(); const G = T.G; const h = G.heroes[0]; h.parts = ['hand', 'hand', 'legs', 'legs', 'sign', 'sign', 'banana', 'banana'].map(t => makePart(t, true)); G.time = 200; for (const k of ['hand', 'banana', 'steve', 'sign']) { G.seen['meet_' + k] = true; Director.met[k] = true; }
+const f = Bot(h, 'ok', 'k1'); const a = [], b = []; for (let i = 0; i < 1200; i++) { if (G.time > 222) G.time = 205; h.inv = 9; f(); let t = performance.now(); T.go1(); a.push(performance.now() - t); t = performance.now(); T.render(); b.push(performance.now() - t); }
+const q = (x, p) => x.slice().sort((m, n) => m - n)[Math.floor(x.length * p)].toFixed(2); log('slop on map', G.slop.length, 'calculate: middle', q(a, .5), 'worst 1%', q(a, .99), '| draw: middle', q(b, .5), 'worst 1%', q(b, .99));

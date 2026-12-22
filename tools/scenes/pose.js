@@ -1,0 +1,4 @@
+// he holds up the hammer, each sword, and the pictures of the end screen, cut out large
+const G = T.G; startRun(); const h = G.heroes[0]; const cut = (n) => { T.render(); const c = document.createElement('canvas'); c.width = 130; c.height = 130; c.getContext('2d').drawImage(T.canvas, Math.round(h.x - World.cam.x - 65), Math.round(h.y - World.cam.y - 112), 130, 130, 0, 0, 130, 130); shots.push([n, c.toDataURL()]); };
+G.quiet = true; UI.reset(); h.x = 400; h.y = 520; T.go(60); for (let w = 0; w < 6; w++) { h.weapon = w; h.pose = -1.57; h.joy = 9; h.face = 1; h.sq = h.sqv = 0; FX.clear(); cut('pose_' + w); }
+h.pose = 0; h.weapon = 4; G.time = 260; G.boss = new Boss(h.x + 60, h.y - 60); G.boss.dead = true; G.win(); T.go(60 * 5); snap('win_yard'); T.go(60 * 4); snap('win_card'); log('pose ok');

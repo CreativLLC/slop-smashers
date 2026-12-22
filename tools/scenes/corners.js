@@ -1,0 +1,3 @@
+// can he walk on something he must not? pushes him around the whole yard, and marks the spots he can reach
+startRun(0); const h = G.heroes[0]; let bad = 0; for (let i = 0; i < 40000; i++) { const o = { x: rnd(0, 1024), y: rnd(60, 768) }; for (let k = 0; k < 4; k++) World.block(o, 7); if (o.x < 88 && o.y < 120 || o.x > 936 && o.y < 120 || !(o.x >= 25 && o.x <= 999 && o.y >= 95 && o.y <= 745)) bad++; } log('bad spots', bad);
+Director.cd = 99; G.slop.length = 0; h.inv = 99; h.x = 200; h.y = 104; T.keys.KeyA = true; T.keys.KeyW = true; T.go(200); T.keys.KeyA = T.keys.KeyW = false; snap('tl'); log(h.x | 0, h.y | 0); h.x = 940; h.y = 700; T.keys.KeyD = T.keys.KeyS = true; T.go(120); T.keys.KeyD = T.keys.KeyS = false; snap('br'); log(h.x | 0, h.y | 0);
