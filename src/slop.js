@@ -9,7 +9,7 @@ const SIGN_KIND = ['welcmoe', 'stpo', 'exti', 'sael'];
 
 function makeSlop(type, x, y, o) {
   const c = CFG.slop[type], e = { type, x, y, z: 0, vx: 0, vy: 0, vz: 0, hp: c.hp, r: c.r, h: c.h, strong: !!c.strong, speed: c.speed * rnd(.88, 1.14), st: 'rise', t: 0, ph: rnd(1), face: 1, flash: 0, sq: 0, sqv: 0, rot: 0, spin: 0, cd: rnd(1.4, 3.2), look: type === 'sign' ? pick(SIGN_KIND) : '', dx: 0, dy: 0, kx: 0, ky: 0, chain: 0, hurry: 0, puff: 0, dead: false };
-  if (type === 'hand' && G.time < 30) e.speed *= .8; if (!e.strong) e.speed *= 1 + CFG.run.faster * clamp(G.time / CFG.run.bossAt, 0, 1); for (const t of CFG.run.tougher) if (G.time > t) e.hp += CFG.run.tougherBy * c.tough; if (e.strong && G.two) e.hp *= 1.4; e.max = e.hp;
+  if (type === 'hand' && G.time < 30) e.speed *= .8; if (!e.strong) e.speed *= 1 + CFG.run.faster * clamp(G.time / CFG.run.bossAt, 0, 1); for (const t of CFG.run.tougher) if (G.time > t) e.hp += CFG.run.tougherBy * c.tough; if (e.strong && G.two) e.hp *= 1.4; if (e.strong || LV('tough') < 1) e.hp = Math.max(Math.min(c.hp, 2), e.hp * LV('tough')); e.speed *= LV('speed'); e.max = e.hp;
   return Object.assign(e, o);
 }
 const GONE = new Set(['fly', 'flat', 'rise', 'spat', 'legs', 'split', 'fall']);
@@ -20,7 +20,7 @@ function lostNear(x, y) { for (const p of G.picks) if (p.knocked && dist(x, y, p
 function nearestSlop(x, y, r, skip) { let b = null, bd = r; for (const e of G.slop) if (alive(e) && e !== skip) { const d = dist(x, y, e.x, e.y) - (e.strong ? e.r - 8 : 0); if (d < bd) { bd = d; b = e; } } if (G.boss && G.boss.canHit()) { const d = G.boss.gap(x, y); if (d < bd) b = G.boss; } return b; }
 
 function countSmash(e, hero, how) {
-  G.stats.smashed++; G.stats.by[kindOf[e.type]]++; if (e.strong) G.stats.strong++; G.stats.how[how] = (G.stats.how[how] || 0) + 1; if (hero) { hero.smashed++; hero.addCharge(how === 'special' ? 0 : (e.strong ? 5 : 1) * (how === 'bounce' ? 1.3 : 1) / (CFG.special.smashesToFill + CFG.special.moreEachTime * hero.slams)); }
+  G.stats.smashed++; G.stats.by[kindOf[e.type]]++; if (e.strong) G.stats.strong++; G.stats.how[how] = (G.stats.how[how] || 0) + 1; if (hero) { hero.smashed++; hero.addCharge(how === 'special' ? 0 : (e.strong ? 5 : 1) * (how === 'bounce' ? 1.3 : 1) / (CFG.special.smashesToFill + CFG.special.moreEachTime * hero.slams) / LV('special')); }
   for (const h of G.heroes) if (h.st === 'bubble' && hero && hero !== h) h.helped();
   Director.maybeDrop(e, hero);
 }
@@ -52,7 +52,7 @@ function burstSlop(e) {
 function updateSlop(dt) {
   const L = G.slop;
   for (let i = 0; i < L.length; i++) {
-    const e = L[i]; if (e.dead) continue; e.t += dt; if (e.flash > 0) e.flash--; if (e.hurry > 0) { e.hurry -= dt; if (rnd() < dt * 5) FX.anim('puff', 5, 22, e.x - e.vx * .1, e.y, 2, { over: -2 }); }
+    const e = L[i]; if (e.dead) continue; e.t += e.st === 'ready' || e.st === 'plant' ? dt / LV('warn') : dt; if (e.flash > 0) e.flash--; if (e.hurry > 0) { e.hurry -= dt; if (rnd() < dt * 5) FX.anim('puff', 5, 22, e.x - e.vx * .1, e.y, 2, { over: -2 }); }
     e.sqv += (-e.sq * 260 - e.sqv * 15) * dt; e.sq = clamp(e.sq + e.sqv * dt, -.55, .6);
     if (e.st === 'rise') { if (e.t > (e.strong ? 1.1 : .62)) { e.st = 'walk'; e.t = 0; e.sq = -.5; e.vz = 150; e.z = 1; snd('spawn'); FX.goo(e.x, e.y, 4, e.strong ? 12 : 3, e.strong ? 1.3 : .7); if (e.strong) { FX.shake(3, .25); FX.dust(e.x, e.y, 7); snd('thud'); } } continue; }
     if (updateEnding(e, dt)) continue;
@@ -70,7 +70,7 @@ function updateSlop(dt) {
     if (e.kx || e.ky) { e.x += e.kx * dt; e.y += e.ky * dt; e.kx *= .86; e.ky *= .86; if (Math.abs(e.kx) + Math.abs(e.ky) < 6) e.kx = e.ky = 0; }
     if (e.st !== 'lunge' && !(e.type === 'palm' && (e.st === 'ready' || e.st === 'drop')) && e.z > 0 || e.vz > 0) { e.vz -= 700 * dt; e.z += e.vz * dt; if (e.z <= 0) { e.z = 0; e.vz = 0; e.sq = -.2; } }
     let h = nearHero(e.x, e.y); if (h && (e.type === 'hand' || e.type === 'banana') && e.st === 'walk') { const p = lostNear(e.x, e.y); if (p) h = { x: p.x + Math.cos(i * 2.4) * 28, y: p.y + Math.sin(i * 2.4) * 18, vx: 0, vy: 0 }; } if (!h) { e.ph += dt * 1.2; continue; }
-    THINK[e.type](e, h, dt); World.block(e, e.r * .7);
+    e.cd += dt * (1 - LV('attack')); THINK[e.type](e, h, dt); World.block(e, e.r * .7);
     if (Math.abs(e.vx) > 4) e.face = e.vx > 0 ? 1 : -1;
   }
   // they push each other apart, so the crowd is a crowd and not one pile

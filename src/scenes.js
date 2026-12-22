@@ -1,7 +1,7 @@
 'use strict';
 // The game itself (G) and every screen around it.
 const G = {
-  scene: 'title', heroes: [], slop: [], shots: [], picks: [], peels: [], boss: null, time: 0, stats: null, two: false, quiet: false, slow: 1, anyHit: false, seen: {}, craft: null, loss: null, got: null, tools: [], endT: 0, paused: false,
+  level: 'medium', scene: 'title', heroes: [], slop: [], shots: [], picks: [], peels: [], boss: null, time: 0, stats: null, two: false, quiet: false, slow: 1, anyHit: false, seen: {}, craft: null, loss: null, got: null, tools: [], endT: 0, paused: false,
   hint(key) { if (this.seen[key]) return; this.seen[key] = true; const h = arguments[1]; UI.say(h ? h.skin : 'p1', h && h.n ? 'PLAYER 2' : 'ANDREW', WORDS[key].replace('{a}', btnName(h, 'a')).replace('{b}', btnName(h, 'b')), { hold: 1.9 }); },
   meet(type) { if (this.seen['meet_' + type]) return; this.seen['meet_' + type] = true; UI.say(type, WORDS.meet[type][0], WORDS.meet[type][1], { hold: 1.8 }); },
   banner(str, c) { UI.ban = { str, t: 0, c }; },
@@ -22,7 +22,7 @@ const G = {
     if (this.got) { this.updateGot(dt); return; }
     if (FX.stop > 0) { FX.stop--; for (const h of this.heroes) if (h.srcs) h.listen(pad(h.srcs)); return; }
     dt *= this.slow; this.slow = 1; if (this.ready && !this.over_ && !this.won && !(this.boss && this.quiet)) this.time += dt;
-    for (const h of this.heroes) h.update(dt); if (this.craft || this.loss) return;
+    for (const h of this.heroes) { h.update(dt); Find.update(h, dt); } if (this.craft || this.loss) return;
     if (!this.ready) for (const o of this.tools) if (!o.taken && !this.story) for (const h of this.heroes) if (h.weapon < 0 && dist(h.x, h.y, o.x, o.y) < 20 && h.z < 20) { o.taken = true; h.weapon = 0; h.hcd = .7; this.got = { h, t: 0 }; h.st = 'ground'; h.z = 0; h.vx = h.vy = 0; h.sqv = 8; snd('grab'); return; }
     updateSlop(dt); updatePeels(dt); updateShots(dt); updatePicks(dt); if (this.boss && !this.boss.dead) this.boss.update(dt); if (this.ready && !this.over_ && !this.won) Director.update(dt);
     if (this.ready && this.time > 2.6 && !this.seen.meet_hand) this.meet('hand');
@@ -32,7 +32,7 @@ const G = {
   callBoss() { this.quiet = true; Music.play('boss'); UI.q.length = 0; UI.cur = null; UI.say('p1', 'ANDREW', WORDS.bossComes, { hold: 1.4 }); snd('warn'); const h = this.heroes.find(o => o.canPlay()) || this.heroes[0]; for (const s of this.shots) if (s.bad) s.t = 99; for (const e of this.slop) if (alive(e)) { launch(e, e.x - h.x, e.y - h.y, 160); e.hp = 0; e.high = true; } this.boss = new Boss(clamp(h.x, 100, CFG.WORLD_W - 100), clamp(h.y - 66 < CFG.ANVIL.y - 24 && Math.abs(h.x - CFG.ANVIL.x) < 130 ? h.y + 70 : h.y - 66, 170, CFG.WORLD_H - 60)); },
   over() { this.over_ = true; this.endT = 0; Music.stop(.5); Music.play('lose', .9); this.line = pick(WORDS.lose); this.save(); },
   win() { this.won = true; this.endT = 0; if (!Music.play('win')) Music.stop(1.6); this.quiet = true; this.swX = 0; this.dropped = false; for (const o of this.heroes) if (o.st === 'bubble') o.revive(); this.line = Math.max(...this.heroes.map(h => h.weapon)) > 0 ? pick(WORDS.win) : WORDS.winHammer; for (const p of this.picks) p.life = 0; this.save(true); },
-  save(won) { try { const b = JSON.parse(localStorage.getItem('ss_best') || '{}'); this.newBest = this.stats.smashed > (b.smashed || 0); b.smashed = Math.max(b.smashed || 0, this.stats.smashed); if (won) b.wins = (b.wins || 0) + 1; localStorage.setItem('ss_best', JSON.stringify(b)); } catch (e) {} },
+  save(won) { try { const all = Title.bests(), b = all[this.level]; this.newBest = this.stats.smashed > (b.smashed || 0); b.smashed = Math.max(b.smashed || 0, this.stats.smashed); if (won) b.wins = (b.wins || 0) + 1; localStorage.setItem('ss_best', JSON.stringify(all)); } catch (e) {} },
   // the end: the yard gets clean, the silly parts fall off, and the sword stays. The win song starts with the last bang; the sword goes up (4.25 s + the short freeze) on its big chord
   afterWin(dt) {
     const t = this.endT; if (t > 1.4 && this.swX < CFG.WORLD_W) { const w = 560 * dt, x = this.swX; World.clean(Math.floor(x), Math.ceil(w) + 1); this.swX += w; for (const p of this.peels) if (p.x < this.swX) p.t = 99; for (let i = 0; i < 2; i++) { const y = rnd(90, CFG.WORLD_H - 20); if (y > World.cam.y && y < World.cam.y + H) FX.anim('twinkle' + pick(['', 'T']), 4, 9, this.swX + rnd(-14, 6), y, 0, { over: 99 }); } if ((t * 14 | 0) % 2 === 0) snd('move'); }
@@ -46,7 +46,7 @@ const G = {
   // ---- you lost a part: everything stops, and you see it fly away
   updateLoss(dt) {
     const l = this.loss, h = l.h; l.t += dt; World.t += dt; h.t += dt; h.sqv += (-h.sq * 300 - h.sqv * 17) * dt; h.sq = clamp(h.sq + h.sqv * dt, -.45, .45); for (const o of this.heroes) if (o.srcs) o.listen(pad(o.srcs));
-    if (l.t < l.dur) return; this.loss = null; h.ouch = .1; h.hurtT = .4; h.vx *= .5; h.vy *= .5; const p = dropPart(l.p.type, l.p.good, l.x1, l.y1, { z: 0, vx: 0, vy: 0, vz: 70, knocked: true, owner: h, life: hardness(CFG.knockedLife), lock: .1 }); FX.dust(p.x, p.y, 3); snd('land');
+    if (l.t < l.dur) return; this.loss = null; h.ouch = .1; h.hurtT = .4; h.vx *= .5; h.vy *= .5; const p = dropPart(l.p.type, l.p.good, l.x1, l.y1, { z: 0, vx: 0, vy: 0, vz: 70, knocked: true, owner: h, life: hardness(CFG.knockedLife) * LV('lostLife'), lock: .1 }); FX.dust(p.x, p.y, 3); snd('land');
     if (l.last) this.hint('lastPart', h); else this.hint('lostPart', h);
   },
   drawLoss(cx, cy) {
@@ -118,17 +118,17 @@ const G = {
     for (const o of this.tools) if (!o.taken) L.push({ y: o.y, d: o, f: (q, x, y) => { spr('shadow_13', q.x - x, q.y - y); spr('hammer_29', q.x - x - 8, q.y - y - 3 - Math.abs(Math.sin(World.t * 3)) * 4); if ((World.t * 5 | 0) % 3 === 0) spr('twinkle_' + ((World.t * 12 | 0) % 4), q.x - x + 6, q.y - y - 14); } });
     if (this.boss && !this.boss.dead) L.push({ y: this.boss.y, d: this.boss, f: (b, x, y) => b.draw(x, y) });
     if (c) { const n = L.filter(o => o.y !== undefined); n.sort((a, b) => a.y - b.y); for (const o of n) if (!(o.d.k === 'anvil')) o.f(o.d, cx, cy); for (const h of this.heroes) if (h !== c.h) this.drawHero(h, cx, cy); ctx.fillStyle = 'rgba(10,12,40,' + (Math.round(clamp(c.all * 3, 0, 1) * 5) / 5 * .66) + ')'; ctx.fillRect(0, 0, W, H); if (c.ph === 'part' || c.ph === 'sword') { ctx.globalAlpha = .55; spr('rays_' + ((c.t * 9 | 0) % 6), CFG.ANVIL.x - cx + 4, CFG.ANVIL.y - 74 - cy); ctx.globalAlpha = 1; } World.drawProp(World.props.find(p => p.k === 'anvil'), cx, cy); this.drawHero(c.h, cx, cy); this.drawCraft(cx, cy); for (const a of FX.anims) if (!a.ground) FX.drawAnim(a, cx, cy); for (const b of FX.bits) FX.drawBit(b, cx, cy); }
-    else { for (const h of this.heroes) { L.push({ y: h.y + (h.z > 20 ? 6 : 0), d: h, f: (q, x, y) => q.draw(x, y) }); for (const p of h.parts) if (isFree(p) && h.st !== 'bubble' && h.st !== 'out') L.push({ y: p.st ? p.y + 3 : p.y, d: p, f: drawFree }); } L.sort((a, b) => a.y - b.y); for (const o of L) o.f(o.d, cx, cy); }
+    else { for (const h of this.heroes) { L.push({ y: h.y + (h.z > 20 ? 6 : 0), d: h, f: (q, x, y) => q.draw(x, y) }); for (const p of h.parts) if (isFree(p) && h.st !== 'bubble' && h.st !== 'out') L.push({ y: p.st ? p.y + 3 : p.y, d: p, f: drawFree }); } L.sort((a, b) => a.y - b.y); for (const h of this.heroes) Find.lift(L, h); for (const o of L) o.f(o.d, cx, cy); for (const h of this.heroes) Find.over(h); }
     for (const p of this.picks) pickCount(p, cx, cy); if (this.loss) this.drawLoss(cx, cy);
     if (this.got) { const h = this.got.h; ctx.globalAlpha = .5; spr('rays_' + ((this.got.t * 9 | 0) % 6), h.x - cx, h.y - cy - 34); ctx.globalAlpha = 1; h.draw(cx, cy); }
     if (this.won && this.endT > 4.25) for (const h of this.heroes) { ctx.globalAlpha = .45; spr('rays_' + ((this.endT * 8 | 0) % 6), h.x - cx, h.y - cy - 40); ctx.globalAlpha = 1; h.draw(cx, cy); }
     FX.drawPops(cx, cy); if (this.boss) this.boss.drawSay(cx, cy); if (FX.flash > 0) { ctx.fillStyle = FX.flash > 3 ? '#ffffff' : 'rgba(255,250,230,.5)'; ctx.fillRect(0, 0, W, H); }
-    if (c) { this.drawCraftBox(); return; } if (this.over_ || this.won) { this.drawEnd(cx, cy); return; } if (!this.loss && !this.got) UI.guides(cx, cy); if (this.ready) UI.hud(); UI.draw(); if (this.two) this.nameTags(cx, cy);
+    if (c) { this.drawCraftBox(); return; } if (this.over_ || this.won) { this.drawEnd(cx, cy); return; } if (!this.loss && !this.got) { UI.guides(cx, cy); if (this.ready) for (const h of this.heroes) Find.arrow(h, cx, cy); } if (this.ready) UI.hud(); UI.draw(); if (this.two) this.nameTags(cx, cy);
   },
   // a light over the anvil
   beam(cx, cy) { const x = Math.round(CFG.ANVIL.x - cx), y = Math.round(CFG.ANVIL.y - cy - 4), p = Math.sin(World.t * 5) * 3; for (const [w, a] of [[34 + p, .16], [22 + p, .2], [10, .3]]) { ctx.fillStyle = 'rgba(255,226,122,' + a + ')'; ctx.fillRect(Math.round(x - w / 2), 0, Math.round(w), Math.max(0, y)); } dotRing(x, y + 6, 30 + p, 14 + p * .5, 22, K.gold, 2); },
   // the ring closes under you. Press when it is small and gold
-  landRing(h, cx, cy) { const x = h.x - cx, y = h.y - cy; if (h.slip) return; const g = CFG.hero.gravity, tt = h.late > 0 ? 0 : (h.vz + Math.sqrt(Math.max(0, h.vz * h.vz + 2 * g * Math.max(0, h.z - 12)))) / g, k = clamp(tt / .62, 0, 1), now = tt < CFG.timing.early * .75; dotRing(x, y, 11, 6, 10, now ? K.gold : '#c9d6ee', 2); if (k < 1 && !now) dotRing(x, y, lerp(11, 40, k), lerp(6, 22, k), 18, '#ffffff', 2); },
+  landRing(h, cx, cy) { const x = h.x - cx, y = h.y - cy; if (h.slip) return; const g = CFG.hero.gravity, tt = h.late > 0 ? 0 : (h.vz + Math.sqrt(Math.max(0, h.vz * h.vz + 2 * g * Math.max(0, h.z - 12)))) / g, k = clamp(tt / .62, 0, 1), now = tt < CFG.timing.early * .75 * LV('press'); dotRing(x, y, 11, 6, 10, now ? K.gold : '#c9d6ee', 2); if (k < 1 && !now) dotRing(x, y, lerp(11, 40, k), lerp(6, 22, k), 18, '#ffffff', 2); },
   drawHero(h, cx, cy) { for (const p of h.parts) if (isFree(p) && p.y < h.y) drawFree(p, cx, cy); h.draw(cx, cy); for (const p of h.parts) if (isFree(p) && p.y >= h.y) drawFree(p, cx, cy); },
   nameTags(cx, cy) { if (this.time < 4) this.heroes.forEach(h => { text('label', h.n ? 'P2' : 'P1', h.x - cx, h.y - cy + 4, h.n ? '#f490d0' : '#ffe27a', .5, INK, 1); }); },
   drawEnd(cx, cy) {
@@ -136,7 +136,7 @@ const G = {
     const k = clamp((t - t0) / .3, 0, 1); ctx.fillStyle = 'rgba(10,12,40,' + (Math.round(k * 4) / 4 * .62) + ')'; ctx.fillRect(0, 0, W, H); const X = (W - 320) / 2, y = Math.round(lerp(-190, 76, ease.back(k))), s = this.stats; frame(X + 26, y + 8, 268, 156, w ? 'gold' : 'slop'); tab(W / 2, y - 4, w ? 'SLOP SMASHED!' : 'SLOPPED!', w ? 'gold' : 'slop', .5);
     // the hero. If he won, he holds up what he made
     const bx = X + 84, by = y + 106; ctx.save(); ctx.beginPath(); ctx.rect(X + 33, y + 20, 102, 98); ctx.clip(); box(X + 33, y + 20, 102, 98, w ? '#3a2a4a' : '#24123c'); if (w) { ctx.globalAlpha = .4; spr('rays_' + ((World.t * 7 | 0) % 6), bx, by - 36); ctx.globalAlpha = 1; } box(X + 33, y + 106, 102, 12, w ? '#5a3a4a' : '#34165a');
-    const n = this.heroes.length; this.heroes.forEach((h, i) => { ctx.save(); const hx = bx + (n > 1 ? (i ? 24 : -24) : 4); h.lift = 0; ctx.translate(hx, by); if (w) { ctx.translate(0, -Math.abs(Math.sin(World.t * 5 + i)) * 3); h.body(h.skin + '_', 'happy', 'idle', -1.57 + Math.sin(World.t * 4) * .1, 0, 0, 0, true); } else { ctx.translate(16, -6); ctx.rotate(-Math.PI / 2); h.body(h.skin + '_', 'out', 'slam', -2.2); } ctx.restore(); }); ctx.restore();
+    const n = this.heroes.length; this.heroes.forEach((h, i) => { ctx.save(); const hx = bx + (n > 1 ? (i ? 24 : -24) : 4); h.lift = 0; ctx.translate(hx, by); if (w) { ctx.translate(0, -Math.abs(Math.sin(World.t * 5 + i)) * 3); h.body(h.skin + '_', 'happy', 'idle', -1.57 + Math.sin(World.t * 4) * .1, 0, 0, 0, true); } else { ctx.translate(16, -6); ctx.rotate(-Math.PI / 2); h.body(h.skin + '_', 'out', 'slam', -2.2); } ctx.restore(); }); ctx.restore(); text('label', LV('name'), X + 84, y + 107, LV('color'), .5, INK, 1);
     const row = (i, name, val, c = K.white) => { if (t < t0 + .35 + i * .16) return; text('label', name, X + 146, y + 24 + i * 17, K.mist, 0, 'drop', 1); text('label', String(val), X + 282, y + 24 + i * 17, c, 1, 'drop', 1); }; const best = Math.max(...this.heroes.map(h => h.best)), tm = Math.floor(this.time), lv = Math.max(0, ...this.heroes.map(h => h.weapon)); row(0, 'SMASHED', s.smashed, K.gold); row(1, 'TIME', Math.floor(tm / 60) + ':' + String(tm % 60).padStart(2, '0')); row(2, 'BEST BOUNCE', best, K.teal); row(3, 'SWORD', lv ? lv + ' OF 5' : 'NONE', K.ember);
     if (t > t0 + 1) { const q = [['hand', s.by.hand], ['steve', s.by.steve], ['banana', s.by.banana], ['sign', s.by.sign]]; q.forEach(([m, v], i) => { const ic = { hand: 'hand', steve: 'legs', banana: 'banana', sign: 'sign' }[m]; spr('icon_' + ic + '_ugly', X + 151 + i * 34, y + 104); text('label', String(v), X + 160 + i * 34, y + 98, '#c9d6ee', 0, 'drop'); }); }
     if (t > t0 + 1.1) wrap('body', this.line, 244).forEach((l, i) => text('body', l.slice(0, Math.max(0, Math.floor((t - t0 - 1.1) * 40) - i * 30)), X + 38, y + 125 + i * 16, K.emberLight, 0, 'drop'));
@@ -147,18 +147,24 @@ const G = {
 
 // ---- title, join screen, pause, and the round curtain between them
 const Title = {
-  t: 0, sel: 0, best: 0, hero: null, last: 0,
+  t: 0, sel: 0, best: null, hero: null, last: 0, menu: '', two: false,      // menu 'level': you pick how hard it is
   READY: 1.25,                                             // the logo is complete: slop, then the sword, then the hammer word
-  enter() { G.scene = 'title'; Music.play('title'); setRes(CFG.TITLE_W, CFG.TITLE_H); this.t = this.last = 0; this.thump = 0; this.clang = -9; FX.clear(); try { this.best = JSON.parse(localStorage.getItem('ss_best') || '{}').smashed || 0; } catch (e) {} this.hero = new Hero(0, 'andrew', []); this.hero.parts = []; },
-  items() { return ['1 PLAYER', '2 PLAYERS', 'SOUND: ' + (sndOn ? 'ON' : 'OFF'), ...(window.QUIT ? ['QUIT'] : [])]; },      // QUIT only in the app versions (LaunchBox, RetroPie), not on a web page
+  enter() { G.scene = 'title'; Music.play('title'); setRes(CFG.TITLE_W, CFG.TITLE_H); this.t = this.last = 0; this.thump = 0; this.clang = -9; FX.clear(); this.menu = ''; this.best = this.bests(); try { const l = localStorage.getItem('ss_level'); if (LEVELS.includes(l)) G.level = l; } catch (e) {} this.hero = new Hero(0, 'andrew', []); this.hero.parts = []; },
+  // best score and wins of each level. A score from before the levels counts as medium
+  bests() { let b = {}; try { b = JSON.parse(localStorage.getItem('ss_best') || '{}'); } catch (e) {} if (b.smashed !== undefined) b = { medium: { smashed: b.smashed, wins: b.wins } }; for (const l of LEVELS) b[l] = b[l] || {}; return b; },
+  items() { return this.menu ? LEVELS.map(l => CFG.levels[l].name) : ['1 PLAYER', '2 PLAYERS', 'SOUND: ' + (sndOn ? 'ON' : 'OFF'), ...(window.QUIT ? ['QUIT'] : [])]; },      // QUIT only in the app versions (LaunchBox, RetroPie), not on a web page
   update(dt, c) {
     this.t += dt; World.t += dt; const h = this.hero, t = this.t; h.sqv += (-h.sq * 300 - h.sqv * 17) * dt; h.sq = clamp(h.sq + h.sqv * dt, -.4, .4); FX.update(dt); const p = t % 1.5;
     if (t > this.READY && p < this.last) { h.sq = -.07; FX.sparks(176, 226, 18, 20, undefined, 1.1); this.clang = t; } this.last = p;
     [[.24, 'land'], [.7, 'forge'], [1.02, 'slam']].forEach(([at, s], i) => { if (t > at && this.thump === i) { this.thump++; snd(s, 3); FX.shake(i ? 2 : 1, .12); } });
     if (t > 2 && rnd() < .012) FX.anim('twinkle', 4, 12, 138 + rnd(-3, 3), pick([rnd(34, 56), rnd(120, 140)]), 0, { over: 99 });
     if (t < this.READY) { if (t > .15 && (c.aHit || c.startHit)) { this.t = this.READY; this.thump = 3; } return; }
-    const N = this.items().length; if (c.up) { this.sel = (this.sel + N - 1) % N; snd('move'); } if (c.down) { this.sel = (this.sel + 1) % N; snd('move'); }
-    if (c.aHit || c.startHit) { if (this.sel === 3) { snd('ok'); window.QUIT(); } else if (this.sel === 2) { setSound(!sndOn); snd('ok'); } else { snd('ok'); if (this.sel === 0) Curtain.go(() => G.start(false)); else Curtain.go(() => Join.enter()); } }
+    if (this.menu) { this.pickLevel(c); return; } const N = this.items().length; if (c.up) { this.sel = (this.sel + N - 1) % N; snd('move'); } if (c.down) { this.sel = (this.sel + 1) % N; snd('move'); }
+    if (c.aHit || c.startHit) { if (this.sel === 3) { snd('ok'); window.QUIT(); } else if (this.sel === 2) { setSound(!sndOn); snd('ok'); } else { snd('ok'); this.two = this.sel === 1; this.menu = 'level'; } }
+  },
+  pickLevel(c) {
+    let i = LEVELS.indexOf(G.level); if (c.up || c.down) { G.level = LEVELS[(i + (c.up ? 2 : 1)) % 3]; snd('move'); } if (c.bHit) { this.menu = ''; snd('no'); return; }
+    if (c.aHit || c.startHit) { snd('ok'); try { localStorage.setItem('ss_level', G.level); } catch (e) {} if (this.two) Curtain.go(() => Join.enter()); else Curtain.go(() => G.start(false)); }
   },
   draw() {
     const t = this.t, hit = t - this.clang, S = (k, x, y) => { const s = ATLAS[k]; if (s) spr(k, x, y, s[6] / 2, s[7] - 2); }; ctx.drawImage(IMG.title, 0, 0);
@@ -174,7 +180,7 @@ const Title = {
     const p = t % 1.5, h = this.hero, down = -.42, a = p < .16 ? down : p < .5 ? lerp(down, -2.3, ease.io((p - .16) / .34)) : p < 1.4 ? -2.3 - Math.sin((p - .5) * 3) * .2 : lerp(-2.4, down, ease.in((p - 1.4) / .1)); spr('shadow_11', 148, 228); S('title_anvil', 176, 230); spr('title_blade_' + (hit < .16 ? 1 : 0), 176, 210); S('title_book', 226, 234); S('title_handheld_' + ((t * 2.4 | 0) % 2), 258, 236);
     ctx.save(); ctx.translate(148, 229); ctx.scale(1 - h.sq * .7, 1 + h.sq); h.body('p1_', p > 1.38 || p < .2 ? 'yell' : (t % 4 < .14 ? 'blink' : 'idle'), 'idle', a, 0); ctx.restore(); for (const q of FX.anims) if (q.over < 90) FX.drawAnim(q, 0, 0); for (const b of FX.bits) FX.drawBit(b, 0, 0);
     this.logo(t, hit);
-    if (t > this.READY) { const L = this.items(), y0 = L.length > 3 ? 152 : 158; frame(10, y0, 110, 13 + L.length * 15); L.forEach((s, i) => { const on = i === this.sel, y = y0 + 9 + i * 15; text('label', s, 40, y, on ? K.white : K.mist, 0, 'drop', 0); if (on) spr('cursor', 22 + Math.sin(t * 7) * 1.5, y + 5, 16, 16); }); if (this.best) text('label', 'BEST ' + this.best, 16, L.length > 3 ? 227 : 221, '#ffe27a', 0, INK, 1); const [l1, l2] = WORDS.title[(t / 3.6 | 0) % WORDS.title.length]; text('label', l1, 10, 126, '#c9d6ee', 0, INK, 0); text('label', l2, 10, 139, '#c9d6ee', 0, INK, 0); }
+    if (t > this.READY) { const L = this.items(), y0 = L.length > 3 ? 152 : 158; frame(10, y0, 110, 13 + L.length * 15); const lev = this.menu ? CFG.levels[G.level] : null, sel = lev ? LEVELS.indexOf(G.level) : this.sel, best = lev ? this.best[G.level].smashed : Math.max(...LEVELS.map(l => this.best[l].smashed || 0)); L.forEach((s, i) => { const on = i === sel, y = y0 + 9 + i * 15; text('label', s, 40, y, on ? (lev ? lev.color : K.white) : K.mist, 0, 'drop', 0); if (lev && this.best[LEVELS[i]].wins) { box(103, y - 1, 5, 9, INK); box(101, y + 6, 9, 3, INK); box(104, y + 8, 3, 4, INK); box(105, y, 1, 7, '#ffffff'); box(104, y + 1, 1, 6, '#b8fff4'); box(102, y + 7, 7, 1, K.gold); box(105, y + 8, 1, 3, '#c07a1c'); } if (on) spr('cursor', 22 + Math.sin(t * 7) * 1.5, y + 5, 16, 16); }); if (best) text('label', 'BEST ' + best, 16, L.length > 3 ? 227 : 221, '#ffe27a', 0, INK, 1); const [l1, l2] = lev ? lev.about : WORDS.title[(t / 3.6 | 0) % WORDS.title.length]; text('label', l1, 10, 126, '#c9d6ee', 0, INK, 0); text('label', l2, 10, 139, '#c9d6ee', 0, INK, 0); }
   },
   // Slop falls down. The sword goes through it. Then the hammer word lands on both. No stretched pictures: each shape is its own drawing
   logo(t, hit) {

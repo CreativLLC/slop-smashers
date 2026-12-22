@@ -12,7 +12,7 @@ function keepOff(e, h, dt, near, far) {
   const dx = h.x - e.x, dy = h.y - e.y, d = Math.hypot(dx, dy) || 1; if (d > far) { walkTo(e, h, dt, e.speed); return d; }
   const s = e.side || (e.side = rnd() < .5 ? -1 : 1), k = d < near ? -1 : 0; walkTo(e, { x: e.x + dx * k * 2 - dy * s, y: e.y + dy * k * 2 + dx * s }, dt, d < near ? e.speed * 1.35 : e.speed * .7); if (rnd() < dt * .3) e.side = -s; return d;
 }
-function shootLetter(ch, x, y, a, v, o) { G.shots.push(Object.assign({ kind: 'letter', bad: true, ch, x, y, z: 15, vx: Math.cos(a) * v, vy: Math.sin(a) * v, t: 0, life: 3.4, r: 6 }, o)); }
+function shootLetter(ch, x, y, a, v, o) { v *= LV('shot'); G.shots.push(Object.assign({ kind: 'letter', bad: true, ch, x, y, z: 15, vx: Math.cos(a) * v, vy: Math.sin(a) * v, t: 0, life: 3.4, r: 6 }, o)); }
 const aimAt = (e, h, lead) => Math.atan2(h.y + h.vy * lead - e.y, h.x + h.vx * lead - e.x);
 function go(e, st) { e.st = st; e.t = 0; }
 
@@ -27,7 +27,7 @@ const THINK = {
     const d = dist(e.x, e.y, h.x, h.y);
     if (e.st === 'walk') { walkTo(e, h, dt, e.speed); e.cd -= dt; if (d < 96 && e.cd < 0) { go(e, 'ready'); snd('warn'); } }
     else if (e.st === 'ready') { e.ph += dt * 5; e.sq = -.18 + Math.sin(e.t * 50) * .06; if (e.t > .62) { const a = aimAt(e, h, .22); e.dx = Math.cos(a); e.dy = Math.sin(a); go(e, 'lunge'); e.sq = .3; snd('dive'); } }
-    else if (e.st === 'lunge') { const v = 160 + Math.min(60, G.time * .22); e.vx = e.dx * v; e.vy = e.dy * v; e.x += e.vx * dt; e.y += e.vy * dt; e.z = Math.sin(Math.min(1, e.t / .5) * Math.PI) * 12; e.rot += dt * 22 * e.dx || .1; if (e.t > .5) { go(e, 'dizzy'); e.rot = 0; e.z = 0; e.sq = -.4; FX.dust(e.x, e.y, 2); } }
+    else if (e.st === 'lunge') { const v = (160 + Math.min(60, G.time * .22)) * LV('shot'); e.vx = e.dx * v; e.vy = e.dy * v; e.x += e.vx * dt; e.y += e.vy * dt; e.z = Math.sin(Math.min(1, e.t / .5) * Math.PI) * 12; e.rot += dt * 22 * e.dx || .1; if (e.t > .5) { go(e, 'dizzy'); e.rot = 0; e.z = 0; e.sq = -.4; FX.dust(e.x, e.y, 2); } }
     else if (e.t > 1.1) { go(e, 'walk'); e.cd = rnd(1.8, 3.4); }
   },
   // ---- runs on the spot, then charges in a straight line through everybody. Hits a wall if you step aside
@@ -37,7 +37,7 @@ const THINK = {
     if (e.st === 'skid') { e.vx *= .9; e.vy *= .9; e.x += e.vx * dt; e.y += e.vy * dt; if (e.t > .4) go(e, 'dizzy'); return; }
     if (e.st === 'ready') { e.ph += dt * 5; e.face = h.x > e.x ? 1 : -1; e.sq = Math.sin(e.t * 46) * .05; if (e.t < .42) { const a = aimAt(e, h, .3); e.dx = Math.cos(a); e.dy = Math.sin(a); } if ((e.puff -= dt) < 0) { e.puff = .13; FX.anim('puff', 5, 20, e.x - e.dx * 12, e.y - e.dy * 8, 2, { over: -2 }); } if (e.t > .72) { go(e, 'run'); snd('dash'); } return; }
     if (e.st === 'run') {
-      const v = C.run * Math.min(1, e.t * 6); e.vx = e.dx * v; e.vy = e.dy * v; const x = e.x + e.vx * dt, y = e.y + e.vy * dt; e.x = x; e.y = y; e.ph += dt * 4.4; World.block(e, e.r * .7);
+      const v = C.run * Math.min(1, e.t * 6) * LV('shot'); e.vx = e.dx * v; e.vy = e.dy * v; const x = e.x + e.vx * dt, y = e.y + e.vy * dt; e.x = x; e.y = y; e.ph += dt * 4.4; World.block(e, e.r * .7);
       if (e.t > .15 && Math.hypot(e.x - x, e.y - y) > .8 * v * dt * .6) { go(e, 'dizzy'); e.t = -1; e.kx = -e.dx * 90; e.ky = -e.dy * 70; e.vz = 120; e.z = 1; snd('thud'); FX.hit(x, y, 16); FX.stars(e.x, e.y, 26, 5); return; }
       if ((e.puff -= dt) < 0) { e.puff = .09; FX.anim('puff', 5, 22, e.x, e.y, 1, { over: -2 }); }
       for (const o of G.slop) if (o !== e && !o.strong && alive(o) && o.z <= 0 && Math.abs(o.x - e.x) < 17 && Math.abs(o.y - e.y) < 12) { const s = (o.x - e.x) * -e.dy + (o.y - e.y) * e.dx > 0 ? 1 : -1; o.kx += -e.dy * s * 130; o.ky += e.dx * s * 130; o.vz = 110; o.z = .1; o.sqv = -6; }      // out of the way!
@@ -75,7 +75,7 @@ const THINK = {
   chief(e, h, dt) {
     if (e.st === 'dizzy') { if (e.t > .4) go(e, 'walk'); return; }
     if (e.st === 'call') {
-      e.ph += dt * 1.4; e.sq = Math.sin(e.t * 34) * .03; if (e.t > 1 && !e.done) { e.done = true; snd('bell'); FX.pop(pick(WORDS.meeting), e.x, e.y - 88, { c: '#ffffff', life: 1.2 }); const n = G.slop.length > 40 ? 1 : 3; for (let i = 0; i < n; i++) { const a = i * TAU / 3 + rnd(1); Director.put('steve', e.x + Math.cos(a) * 44, e.y + Math.sin(a) * 30, { cd: rnd(.8, 1.6) }); }
+      e.ph += dt * 1.4; e.sq = Math.sin(e.t * 34) * .03; if (e.t > 1 && !e.done) { e.done = true; snd('bell'); FX.pop(pick(WORDS.meeting), e.x, e.y - 88, { c: '#ffffff', life: 1.2 }); const n = G.slop.length > 40 ? 1 : LV('crowd') < 1 ? 2 : 3; for (let i = 0; i < n; i++) { const a = i * TAU / 3 + rnd(1); Director.put('steve', e.x + Math.cos(a) * 44, e.y + Math.sin(a) * 30, { cd: rnd(.8, 1.6) }); }
         for (const o of G.slop) if (o !== e && !o.strong && alive(o) && dist(o.x, o.y, e.x, e.y) < 170) { o.hurry = 4; o.vz = 90; o.z = .1; } }
       if (e.t > 1.6) { go(e, 'walk'); e.cd = rnd(6, 7.5); } return;
     }

@@ -88,6 +88,20 @@ const CFG = {
     luckyUntil: 75,                     // before this time a hit with no parts does not end the game
     twoPlayerMore: 1.75
   },
+  // The three levels. Each number is "times the number above". Medium is the game as it is.
+  levels: {
+    //        slop per second | most at the same time | walking speed | how often they attack | speed of shots and charges | warning time before an attack | life of strong ones
+    easy:   { name: 'EASY',   about: ['LESS SLOP,', 'MORE LUCK.'],   color: '#4fe6d4', slop: 0.6,  crowd: 0.5,  speed: 0.75, attack: 0.6,  shot: 0.75, warn: 1.45, tough: 0.5,
+              strongWait: 1.5, strongMore: -1, drop: 0.8, safe: 1.7, lostFar: 0.65, lostLife: 2.2, luckyTime: 1, luck: 3, press: 1.7, mash: true, special: 0.7, boss: 0.5, arrow: true },
+    medium: { name: 'MEDIUM', about: ['THE REAL', 'JOB.'],           color: '#ffd742', slop: 1,    crowd: 1,    speed: 1,    attack: 1,    shot: 1,    warn: 1,    tough: 1,
+              strongWait: 1, strongMore: 0, drop: 1, safe: 1, lostFar: 1, lostLife: 1, luckyTime: 1, luck: 0, press: 1, mash: false, special: 1, boss: 1, arrow: false },
+    hard:   { name: 'HARD',   about: ['MORE SLOP,', 'LESS MERCY.'],  color: '#ff7a4a', slop: 1.12, crowd: 1.12, speed: 1.05, attack: 1.12, shot: 1.07, warn: 0.92, tough: 1.12,
+              strongWait: 0.9, strongMore: 0, drop: 1, safe: 0.94, lostFar: 1, lostLife: 0.94, luckyTime: 0.7, luck: 0, press: 1, mash: false, special: 1, boss: 1.15, arrow: false }
+    // strongWait: time between strong ones. strongMore: how many more at the same time. drop: time between parts. safe: time you cannot be hit. lostFar, lostLife: a lost part
+    // luckyTime, luck: hits with no parts that do not end the game. press: time to press for a bounce. mash: pressing many times also works. special: smashes for the giant hammer
+    // arrow: always an arrow over the hero (on the other levels only in a crowd)
+  },
   boss: { hp: 1900, hpTwo: 2900 },
   reviveSmashes: 10
 };
+const LEVELS = ['easy', 'medium', 'hard'], LV = k => CFG.levels[G.level][k];

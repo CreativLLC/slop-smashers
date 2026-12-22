@@ -3,7 +3,7 @@
 const show = document.getElementById('c');                 // what you see
 const CORE = !!window.SONG_FILES;                          // true in the RetroArch core (tools/bundle.py): it scales the picture itself
 const canvas = CORE ? show : document.createElement('canvas');      // the small game picture
-const ctx = canvas.getContext('2d', { alpha: false });
+let ctx = canvas.getContext('2d', { alpha: false });       // let: src/find.js draws the hero into a small picture first
 let W = 0, H = 0;
 function setRes(w, h) { if (w === W && h === H) return; W = canvas.width = w; H = canvas.height = h; ctx.imageSmoothingEnabled = false; if (typeof View !== 'undefined') View.fit(); }
 const TAU = Math.PI * 2, INK = '#140c1e';

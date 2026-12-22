@@ -25,6 +25,8 @@ Enter, Esc or P: pause. T: fill the whole screen (for the old TV). B: biggest si
 
 ## Rules
 
+- Pick a level: easy, medium or hard. Easy is for small kids: less slop, slower slop, and much more time to get a lost part back. The game keeps a best score for each level.
+- You are the one with the bright line around you. Player 1 has a white line and a green arrow. Player 2 has a blue line and a blue arrow. The arrow comes when it gets crowded or when you are hit. On easy it is always there.
 - First, pick up your hammer. Then the slop comes. The hammer swings by itself.
 - Bounce: jump on slop and press jump again just before you touch it. Good timing = higher. Too soon or too late = you land. You get one press each time you come down.
 - You can win without jumping.
