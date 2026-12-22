@@ -30,7 +30,7 @@ Then build `engine.node` again on the Pi and make the file `options` there with 
 - The game is on the card: `/mnt/mmc/Roms/PORTS/Slop Smashers.sh` (= `anbernic.sh`), `slop-smashers/`, `Imgs/Slop Smashers.png` (240x180). Menu: RA Game > PORTS. `log.txt` and `save.json` are in `slop-smashers/`.
 - Full copy for the card, also for other Anbernic H700 models: `dist/anbernic/`. Copy what is in it to `Roms/PORTS`.
 - `build-arm64.sh` builds `engine.node` on this PC (needs `pip install --target <folder> ziglang` and `include/node` from the Node arm64 download).
-- Volume buttons: the start file runs the helper of the system (`portsCtrl.dge`) next to the game. Without it the buttons do nothing in a game.
+- Volume buttons: the menu program does them, and it is closed during a game. So the start file runs the helper `volumeCtrl.dge` of the mod next to the game (it needs `LD_LIBRARY_PATH=/usr/lib32:/usr/lib:/mnt/vendor/lib`). `portsCtrl.dge` stops at once here. The mixer control is "lineout volume".
 - Buttons: list `ANBERNIC` in `run.js`. Quit: Select + Start or Menu + Start.
 - A start over SSH fails with "Can't create EGL window surface": the menu program leaves the screen in another mode. Its own start file (`/mnt/mod/ctrl/RA_launch.sh`) sets it right. So test the screen from the menu, or use `--dark`.
 - Speed without the screen: about 3 ms per picture, 288 pictures per second.
