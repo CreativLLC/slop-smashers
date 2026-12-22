@@ -4,6 +4,8 @@ const CFG = {
   W: 480, H: 360,                       // the game picture, old TV shape, 4:3. Bigger numbers = everything looks smaller
   TITLE_W: 320, TITLE_H: 240,           // the title picture
   WORLD_W: 1024, WORLD_H: 768,
+  // 2 players: the screen follows player 1. wait = seconds player 2 can push against the edge before the bubble comes. x, y = how close player 1 may get to the edge
+  apart: { wait: .9, x: 150, top: 130, bottom: 90 },
   BOUNDS: { x0: 30, y0: 98, x1: 994, y1: 740 },
   ANVIL: { x: 512, y: 400, r: 34 },
 

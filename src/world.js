@@ -56,7 +56,9 @@ const World = {
   update(dt, heroes) {
     this.t += dt; for (const p of this.props) p.wob *= .88;
     let x = 0, y = 0, n = 0; for (const h of heroes) if (!h.gone) { x += h.x + h.vx * .22; y += h.y + h.vy * .16 - h.z * .5; n++; }
-    if (n) { x = x / n - W / 2; y = y / n - H / 2 - 10; const b = G.boss; if (b && !b.dead && b.st !== 'dead' || G.won && G.endT < 1) { x = lerp(x, b.x - W / 2, .4); y = lerp(y, b.y - 200, .5) - 20; const L = heroes.filter(h => !h.gone); y = clamp(y, Math.max(...L.map(h => h.y)) - H + 20, Math.min(...L.map(h => h.y)) - 70); x = clamp(x, Math.max(...L.map(h => h.x)) - W + 40, Math.min(...L.map(h => h.x)) - 40); } this.cam.x += (x - this.cam.x) * .1; this.cam.y += (y - this.cam.y) * .1; }
+    if (n) { x = x / n - W / 2; y = y / n - H / 2 - 10; const b = G.boss; if (b && !b.dead && b.st !== 'dead' || G.won && G.endT < 1) { x = lerp(x, b.x - W / 2, .4); y = lerp(y, b.y - 200, .5) - 20; const L = G.two ? [G.lead()] : heroes.filter(h => !h.gone); y = clamp(y, Math.max(...L.map(h => h.y)) - H + 20, Math.min(...L.map(h => h.y)) - 70); x = clamp(x, Math.max(...L.map(h => h.x)) - W + 40, Math.min(...L.map(h => h.x)) - 40); }
+      else if (G.two) { const A = G.lead(), m = CFG.apart; x = clamp(x, A.x - W + m.x, A.x - m.x); y = clamp(y, A.y - H + m.bottom, A.y - m.top); }
+      this.cam.x += (x - this.cam.x) * .1; this.cam.y += (y - this.cam.y) * .1; }
     this.cam.x = clamp(this.cam.x, 0, CFG.WORLD_W - W); this.cam.y = clamp(this.cam.y, 0, CFG.WORLD_H - H);
   },
   drawGround(cx, cy) { ctx.drawImage(this.ground, cx, cy, W, H, 0, 0, W, H); },

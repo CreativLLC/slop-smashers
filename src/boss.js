@@ -34,7 +34,7 @@ class Boss {
         if (this.t > 1.2 + total * (m ? .5 : .68) + .3) this.go('idle'); break; }
       case 'slam': { this.face = 'evil'; this.mouth = 0; const T = this.t;
         if (T < .5) { this.z = 6; this.sq = -.14 * Math.min(1, T * 4); this.sqv = 0; } else if (T < .85) { if (!this.n) { this.n = 1; this.sqv = 6; snd('rise'); } this.z = lerp(6, 190, ease.out((T - .5) / .35)); } else if (T < 1.75) { this.z = 190; const k = 1 - Math.pow(.004, dt); this.x += (clamp(h.x, 70, CFG.WORLD_W - 70) - this.x) * k; this.y += (clamp(h.y + 2, 140, CFG.WORLD_H - 36) - this.y) * k; } else if (T < 2.1) this.z = 190; else if (T < 2.24) this.z = lerp(190, 0, ease.in((T - 2.1) / .14)); else { this.z = 0; if (this.n < 2) { this.n = 2; this.crash(58); } if (T > 2.9) this.go(m && this.step % 5 === 2 && rnd() < .4 ? 'slam' : 'idle'); } break; }
-      case 'think': this.face = 'think'; this.mouth = 0; if (!this.n) { this.n = 1; dropPart(pick(['hand', 'legs', 'sign', 'banana']), false, this.x, this.y + 10, { vy: 60, vz: 240 }); snd('pop'); } if (this.t > (m ? 2.6 : 3.4)) this.go('idle'); break;
+      case 'think': this.face = 'think'; this.mouth = 0; if (!this.n) { this.n = 1; giftPart(pick(['hand', 'legs', 'sign', 'banana']), this.x, this.y + 10, { vy: 60, vz: 240 }); } if (this.t > (m ? 2.6 : 3.4)) this.go('idle'); break;
       case 'dead': this.die(dt); break;
     }
     if (this.canHit() || this.st === 'hello') { this.x = clamp(this.x, 70, CFG.WORLD_W - 70); for (const o of G.heroes) if (o.st === 'ground' && this.z < 30) { const dx = o.x - this.x, dy = o.y - this.y; if (Math.abs(dx) < 54 && Math.abs(dy) < 13) { if (13 - Math.abs(dy) < 54 - Math.abs(dx)) o.y = this.y + (dy >= 0 ? 13 : -13); else o.x = this.x + (dx > 0 ? 54 : -54); } } }

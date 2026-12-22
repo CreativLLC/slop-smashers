@@ -38,7 +38,7 @@ const Director = {
   maybeDrop(e, hero) {
     if (G.boss && G.boss.st === 'dead') return; const L = G.heroes.filter(h => h.canPlay()); if (!L.length) return; const least = Math.min(...L.map(h => h.parts.length)); if (least === 0) this.partIn = Math.min(this.partIn, hardness(CFG.run.rescue));
     if (e.strong) this.partIn -= CFG.run.strongDrop; if (this.partIn > 0) return; const ty = PART_OF[kindOf[e.type]], want = L.some(h => h.count(ty, false) % 2 === 1 || !h.count(ty)), lots = L.every(h => h.count(ty, true) >= 2); if (!want && !e.strong && this.partIn > (lots ? -7 : -2.5)) return;
-    const total = L.reduce((s, h) => s + h.parts.length, 0) / L.length; this.partIn = (CFG.run.drop[0] + total * CFG.run.drop[1]) / (G.two ? 1.6 : 1) * LV('drop'); dropPart(ty, false, e.x, e.y, { vx: rnd(-40, 40) }); snd('pop');
+    const total = L.reduce((s, h) => s + h.parts.length, 0) / L.length; this.partIn = (CFG.run.drop[0] + total * CFG.run.drop[1]) / (G.two ? 1.6 : 1) * LV('drop'); giftPart(ty, e.x, e.y, { vx: rnd(-40, 40) });
   }
 };
 const PART_OF = { hand: 'hand', steve: 'legs', banana: 'banana', sign: 'sign' };

@@ -37,7 +37,9 @@ Enter, Esc or P: pause. T: fill the whole screen (for the old TV). B: biggest si
 - 2 of the same ugly part: go to the anvil. Press when the ring closes, three times.
 - The first trip to the anvil makes your sword. Each later trip makes one good part, and the sword grows (5 levels). The sword never falls off.
 - The boss comes after 3 minutes 20 seconds. A full game takes about 6 minutes.
-- 2 players: if your friend is stuck in a bubble, smash 10 slop to free them.
+- A new part has a gold light and a gold arrow. Go and grab it. Red means: you lost this one, take it back.
+- 2 players: the screen follows player 1. If player 2 gets too far away, a blue bubble brings them back.
+- 2 players: if your friend is stuck in a pink bubble, smash 10 slop to free them.
 
 ## Fonts
 

@@ -41,6 +41,8 @@ const SND = {
   bigslap: () => { hiss(.09, 1, 6000, 900, 'highpass'); tone(320, 60, .16, .7, 'triangle'); },
   kick: () => { tone(190, 60, .09, .6, 'triangle'); hiss(.04, .3, 2000, 400); },
   squish: () => { tone(300, 70, .13, .35, 'sawtooth', 0, 60, 34); hiss(.1, .35, 1400, 200); },
+  drop: () => { [12, 19, 24].forEach((s, i) => tone(520 * semi(s), 520 * semi(s), i === 2 ? .22 : .07, .32, 'square', i * .07)); },       // a new part lies on the ground
+  float: () => { [0, 5, 9, 14].forEach((s, i) => tone(440 * semi(s), 466 * semi(s), .1, .24, 'sine', i * .09)); },       // the bubble that brings player 2 back
   pop: () => { tone(260, 900, .06, .28); hiss(.05, .2, 3000, 900); },
   boing: n => { const k = semi(PENTA[Math.min(n, 10)]); tone(150 * k, 420 * k, .11, .42, 'triangle'); tone(420 * k, 250 * k, .22, .34, 'triangle', .1, 42 * k, 21); tone(300 * k, 840 * k, .07, .12, 'square'); },
   hop: () => tone(240, 560, .1, .22, 'square'),

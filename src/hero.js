@@ -4,7 +4,7 @@ const RUN = ['run0', 'run1', 'run2', 'run3', 'run4', 'run5'], SIGN_FAN = [6, 2, 
 class Hero {
   constructor(n, charId, srcs) {
     const c = CHARACTERS[charId]; Object.assign(this, { n, char: c, skin: c.skins[n], srcs, x: CFG.ANVIL.x + (n ? 26 : -2) + (G.two ? -14 : 0), y: CFG.ANVIL.y + 84, z: 0, vx: 0, vy: 0, vz: 0, face: 1, st: 'ground', t: 0, run: 0, parts: [], orbit: 0,
-      inv: 1.5, charge: 0, wasFull: false, combo: 0, best: 0, smashed: 0, made: 0, slams: 0, sq: 0, sqv: 0, spin: 0, spinV: 0, hcd: .5, mcd: 0, bbuf: 0, weapon: G.scene === 'play' ? -1 : 0, pressT: 9, used: false, learned: 0, late: 0, slip: false, lostIcon: null, sw: null, sl: null, buf: 0, rest: 0, hurtT: 0, blink: 2, ouch: 0, help: 0, gone: false, r: 6, lift: 0, joy: 0, safe: 0, luck: LV('luck'), findT: 0, trail: [], guide: { move: 0, hop: 0, slam: 0 } });
+      inv: 1.5, charge: 0, wasFull: false, combo: 0, best: 0, smashed: 0, made: 0, slams: 0, sq: 0, sqv: 0, spin: 0, spinV: 0, hcd: .5, mcd: 0, bbuf: 0, weapon: G.scene === 'play' ? -1 : 0, pressT: 9, used: false, learned: 0, late: 0, slip: false, lostIcon: null, sw: null, sl: null, buf: 0, rest: 0, hurtT: 0, farT: 0, trip: null, blink: 2, ouch: 0, help: 0, gone: false, r: 6, lift: 0, joy: 0, safe: 0, luck: LV('luck'), findT: 0, trail: [], guide: { move: 0, hop: 0, slam: 0 } });
     for (const [t, g] of c.startParts) this.parts.push(makePart(t, g));
   }
   wp() { return CFG.weapon[Math.max(0, this.weapon)]; }
@@ -19,7 +19,7 @@ class Hero {
     if (this.parts.length >= CFG.hero.maxParts) { const i = this.parts.findIndex(q => !q.good); if (i >= 0) this.parts.splice(i, 1); }
     const q = makePart(p.type, p.good); q.x = p.x; q.y = p.y; q.z = p.z; if (p.type === 'hand') { q.st = 'back'; q.sx = p.x; q.sy = p.y; q.sz = p.z; }
     const had = this.pair(); this.parts.push(q); this.sqv = 7; snd('grab'); FX.stars(this.x, this.y, 20, 5); this.joy = .5;
-    if (p.knocked) G.stats.back++; FX.pop(p.knocked ? 'GOT IT!' : p.good ? WORDS.made[p.type][0] : WORDS.partName[p.type], this.x, this.y - 48, { c: p.good ? K.gold : '#ffffff', life: 1 });
+    if (p.gift) G.stats.grabs++; if (p.knocked) G.stats.back++; FX.pop(p.knocked ? 'GOT IT!' : p.good ? WORDS.made[p.type][0] : WORDS.partName[p.type], this.x, this.y - 48, { c: p.good ? K.gold : '#ffffff', life: 1 });
     if (!p.knocked) G.hint('firstPart', this); if (!had && this.pair()) G.callAnvil(this, this.pair());
   }
   hurt(sx, sy) {
@@ -41,7 +41,7 @@ class Hero {
   }
   fall() {
     this.sw = null; this.combo = 0; snd('die'); FX.freeze(14); FX.goo(this.x, this.y, 16, 14, 1.3);
-    if (G.two && G.heroes.some(h => h !== this && h.canPlay())) { this.st = 'bubble'; this.help = 0; this.t = 0; FX.pop('SMASH ' + CFG.reviveSmashes + ' TO FREE ME!', this.x, this.y - 74, { life: 2, c: '#ffcaf2' }); }
+    if (G.two && G.heroes.some(h => h !== this && (h.canPlay() || h.st === 'ride'))) { this.st = 'bubble'; this.help = 0; this.t = 0; FX.pop('SMASH ' + CFG.reviveSmashes + ' TO FREE ME!', this.x, this.y - 74, { life: 2, c: '#ffcaf2' }); }
     else { this.st = 'out'; this.t = 0; this.vz = 260; this.z = 1; this.spinV = 14; G.over(); }
   }
   helped() { this.help++; snd('move'); FX.pop(String(CFG.reviveSmashes - this.help), this.x, this.y - 58, { c: '#ffcaf2' }); if (this.help >= CFG.reviveSmashes) this.revive(); }
@@ -60,6 +60,7 @@ class Hero {
     this.blink -= dt; if (this.blink < -.12) this.blink = rnd(1.5, 4); this.hcd -= dt; this.mcd -= dt; if (this.rest > 0) this.rest -= dt; if (this.hopT > 0) this.hopT -= dt; if (this.buf > 0) this.buf -= dt; if (this.bbuf > 0) this.bbuf -= dt; this.listen(c);
     const lift = Math.min(9, this.count('legs', true) ? 9 : this.count('legs', false) ? 3 : 0); this.lift += (lift - this.lift) * .2;
     if (this.st === 'bubble') { this.vx = lerp(this.vx, c.x * 52, .1); this.vy = lerp(this.vy, c.y * 42, .1); this.x += this.vx * dt; this.y += this.vy * dt; this.z = 10 + Math.sin(this.t * 2.4) * 4; if (c.aHit || c.bHit) this.sqv = 6 * (rnd() < .5 ? -1 : 1); World.block(this, 14); this.keepIn(); return; }
+    if (this.st === 'ride') { const r = this.trip, A = G.lead(), k = Math.min(1, (r.t += dt) / r.dur), e = ease.io(k); this.x = lerp(r.x, A.x - A.face * 28, e); this.y = lerp(r.y, A.y + 5, e); this.z = 12 + Math.sin(k * Math.PI) * 36; if (rnd() < .4) FX.anim('twinkleT', 4, 14, this.x + rnd(-14, 14), this.y, this.z + rnd(0, 30)); if (k >= 1) this.arrive(); return; }
     if (this.st === 'out') { if (this.z > 0 || this.vz > 0) { this.vz -= 560 * dt; this.z += this.vz * dt; this.spin += this.spinV * dt; if (this.z <= 0) { this.z = 0; this.vz = 0; this.spin = -Math.PI / 2; this.sqv = -6; FX.dust(this.x, this.y, 4); FX.shake(3, .15); snd('slam'); } } return; }
     if (this.st === 'slam') { this.updateSlam(dt); updateParts(this, dt); return; }
     // walk
@@ -75,7 +76,13 @@ class Hero {
     } else if (this.st === 'air' && this.bbuf > 0 && this.charge >= 1 && !G.quiet) { this.bbuf = 0; this.special(); }
     updateParts(this, dt);
   }
-  keepIn() { if (G.two) { const m = 16; this.x = clamp(this.x, World.cam.x + m, World.cam.x + W - m); this.y = clamp(this.y, World.cam.y + 44, World.cam.y + H - 8); } }
+  // 2 players on one screen. The screen follows the first player. The other one stays on the screen, and if he is held at the edge too long, a bubble brings him to his friend
+  keepIn() {
+    if (!G.two) return; const A = G.lead(); if (A === this) { this.farT = 0; return; } const m = 24, x = this.x, y = this.y; this.x = clamp(x, World.cam.x + m, World.cam.x + W - m); this.y = clamp(y, World.cam.y + 44, World.cam.y + H - 8); if (!this.canPlay()) return;
+    if ((x !== this.x || y !== this.y) && (Math.abs(A.x - x) > 200 || Math.abs(A.y - y) > 150)) { this.farT += 1 / 60; if (this.farT > CFG.apart.wait && this.st !== 'slam') this.ride(A); } else this.farT = Math.max(0, this.farT - 1 / 30);
+  }
+  ride(A) { this.st = 'ride'; this.trip = { x: this.x, y: this.y, t: 0, dur: clamp(dist(this.x, this.y, A.x, A.y) / 420, .5, .95) }; this.farT = 0; this.sw = null; this.combo = 0; this.spin = 0; this.spinV = 0; this.late = 0; this.slip = false; this.trail.length = 0; this.vx = this.vy = this.vz = 0; this.sqv = 7; snd('float'); }
+  arrive() { this.st = 'ground'; this.trip = null; this.z = 0; this.rest = 0; this.inv = this.safe = 1.6; this.sqv = -7; this.findT = 1.6; World.block(this, 7); snd('pop'); FX.ring(this.x, this.y, 'white', 4); FX.stars(this.x, this.y, 16, 6); FX.dust(this.x, this.y, 4); }
 
   // a banana peel: a fast slide the way you were going
   slide(dx, dy) { this.vx = dx * 290; this.vy = dy * 240; this.ouch = .32; this.inv = Math.max(this.inv, .5); this.joy = .8; this.sqv = 8; snd('miss'); snd('hop'); FX.dust(this.x, this.y, 4); FX.pop('WHEEE!', this.x, this.y - 50, { c: '#ffea54' }); }
@@ -168,7 +175,8 @@ class Hero {
   // ---- drawing, layer by layer, in local space: feet at 0,0, looking right
   draw(cx, cy) {
     this.line = null; const x = Math.round(this.x - cx), y = Math.round(this.y - this.z - cy), S = this.skin + '_';
-    if (this.st === 'bubble') { ctx.save(); ctx.translate(x, y - 20); ctx.scale(1 - this.sq, 1 + this.sq); ctx.rotate(Math.sin(this.t * 1.7) * .3); this.body(S, 'out', 'tuck', -2.2); ctx.restore(); sprX('bubble_' + ((this.t * 6 | 0) % 4), x, y - 20, null, null, 1 - this.sq, 1 + this.sq, 0); for (let i = 0; i < CFG.reviveSmashes; i++) { const a = -Math.PI / 2 + i / CFG.reviveSmashes * TAU; box(Math.round(x + Math.cos(a) * 29) - 2, Math.round(y - 20 + Math.sin(a) * 29) - 2, 4, 4, INK); box(Math.round(x + Math.cos(a) * 29) - 1, Math.round(y - 20 + Math.sin(a) * 29) - 1, 2, 2, i < this.help ? K.gold : '#7a2bb0'); } return; }
+    if (this.st === 'bubble') { ctx.save(); ctx.translate(x, y - 20); ctx.scale(1 - this.sq, 1 + this.sq); ctx.rotate(Math.sin(this.t * 1.7) * .3); this.inside(S, 'out'); ctx.restore(); sprX('bubble_' + ((this.t * 6 | 0) % 4), x, y - 20, null, null, 1 - this.sq, 1 + this.sq, 0); for (let i = 0; i < CFG.reviveSmashes; i++) { const a = -Math.PI / 2 + i / CFG.reviveSmashes * TAU; box(Math.round(x + Math.cos(a) * 29) - 2, Math.round(y - 20 + Math.sin(a) * 29) - 2, 4, 4, INK); box(Math.round(x + Math.cos(a) * 29) - 1, Math.round(y - 20 + Math.sin(a) * 29) - 1, 2, 2, i < this.help ? K.gold : '#7a2bb0'); } return; }
+    if (this.st === 'ride') { ctx.save(); ctx.translate(x, y - 20); ctx.scale(1 - this.sq, 1 + this.sq); ctx.rotate(Math.sin(this.t * 5) * .15); this.inside(S, 'happy'); ctx.restore(); this.ball(x, y - 20, 1); text('label', WORDS.wait, clamp(x, 50, W - 50), Math.max(64, y - 66), '#9af4ff', .5, INK, 1); return; }
     const gone = this.inv > 0 && this.st === 'ground' && !G.quiet && this.hurtT <= 0 && this.inv < this.safe && (this.inv * 15 | 0) % 2;      // he blinks, the line round him stays
     if (this.trail.length) this.trail.forEach(([tx, ty], i) => { if (i % 2) spr('twinkle' + ['', 'T', 'P'][(i >> 1) % 3] + '_' + (i > 6 ? 2 : i > 3 ? 1 : 0), tx - cx, ty - cy); });
     let leg = 'idle', face = this.blink < 0 ? 'blink' : 'idle', bob = 0; const v = Math.hypot(this.vx, this.vy);
@@ -184,10 +192,15 @@ class Hero {
     if (this.st === 'out' && this.z === 0) ctx.translate(16, -8);
     this.body(S, face, leg, ha, bob, mega, v, !!this.pose || this.st === 'craft' && !!G.craft && (G.craft.ph === 'sword' || G.craft.ph === 'part')); ctx.restore(); };
     if (mega) me(); else { const c = Find.paint(this, x, y, me); if (!gone) ctx.drawImage(c, this.line.x, this.line.y); Find.over(this); } if (gone) return;
+    if (this.farT > .2) this.ball(x, y - 20, .35 + .65 * Math.min(1, this.farT / CFG.apart.wait));
     if (this.sw && this.sw.t > .08 && this.sw.t < .24 && this.weapon > 0) { const w = this.wp(), f = this.sw.t < .15 ? 0 : this.sw.t < .195 ? 1 : 2, i = Math.round((this.sw.l + 1.25) / TAU * 16) & 15, k = (w.reach + 4) / [44, 58, 78][w.slash]; sprX('slash' + w.slash + '_' + i + '_' + f, x, y - 14 - this.lift, null, null, this.face * k, k * .92, 0); }
     else if (this.sw && this.sw.t > .08 && this.sw.t < .24) { const f = this.sw.t < .15 ? 0 : this.sw.t < .195 ? 1 : 2, i = Math.round((this.sw.l + .15) / TAU * 16) & 15; spr('smear_' + i + '_' + f, x - this.face * 3, y - 14 - this.lift, 42, 42, this.face < 0); }
     if (this.charge >= 1 && this.st !== 'slam' && (this.t * 10 | 0) % 2) { const a = this.t * 3; spr('twinkle_' + ((this.t * 12 | 0) % 4), x + Math.cos(a) * 18, y - 20 + Math.sin(a * 1.7) * 18); }
   }
+  // in a bubble: only he fits in, in the middle
+  inside(S, face) { const p = this.parts, w = this.weapon, l = this.lift; this.parts = []; this.weapon = -1; this.lift = 0; ctx.translate(0, 20); this.body(S, face, 'tuck', 1.9); this.parts = p; this.weapon = w; this.lift = l; }
+  // the light blue bubble of the ride. It grows round him while he pushes against the edge
+  ball(x, y, k) { const q = 1 + Math.sin(this.t * 6) * .04; sprX('ride_' + ((this.t * 6 | 0) % 4), x, y, null, null, k * q, k / q, 0); }
   // show: he holds the weapon up for you to see. It goes in front of his head, and the hand goes round the grip
   body(S, face, leg, ha, bob = 0, mega = 0, v = 0, show = false) {
     const L = Math.round(this.lift), up = -L, ty = up - 18 + bob, P = this.parts; let ns = 0, nl = 0, nb = 0;
@@ -197,7 +210,8 @@ class Hero {
     let i = 0; for (const p of P) if (p.type === 'legs') drawLeg(p, i++, true);
     const front = ha > -1.45 || mega || show, gx = -5 + 9 * Math.cos(ha), gy = ty + 4 + 9 * Math.sin(ha), hi = Math.round(ha / TAU * 32) & 31;
     const ham = () => { if (mega) sprX('mega_' + (Math.round(ha / TAU * 16) & 15), gx, gy, null, null, mega, mega, 0); else if (this.st === 'craft' ? !this.showSword : this.weapon === 0) spr('hammer_' + hi, gx, gy); else if (this.weapon > 0) spr('sword_' + this.weapon + '_' + hi, gx, gy); };
-    const ba = Math.round((front ? Math.atan2(gy - (ty + 3), gx - 6) : v > 14 ? 1.2 + Math.sin(this.run) * .7 : this.st === 'air' ? -.5 : 1.25) / TAU * 32) & 31; spr(S + 'arm_' + ba, 6, ty + 3);
+    // the other arm: helps to hold the hammer in front of him. If not, it hangs beside the body where you can see it, and swings against the first arm
+    const holds = front && (this.weapon >= 0 || this.st === 'craft'), ba = Math.round((holds ? Math.atan2(gy - (ty + 3), gx - 6) : v > 14 ? .85 - Math.sin(this.run) * .6 : this.st === 'air' ? -.5 : .9) / TAU * 32) & 31; spr(S + 'arm_' + ba, holds ? 6 : 8, ty + 3);
     if (!front) ham();
     spr(S + 'legs_' + leg, 0, up - 9, 10, 0); spr(S + 'torso', 0, ty, 9, 0);
     const hb = bob + (this.st === 'air' ? (this.vz > 0 ? 1 : -1) : 0);

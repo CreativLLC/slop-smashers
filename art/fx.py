@@ -159,14 +159,14 @@ def foot(k):
     s.flat(s.m_ell(18, 10, 16, 7.6) & ~s.m_ell(18, 10, 14, 6.1), c); a = outline(s.a, '#2c2050'); return a
 
 
-def bubble(f):
+def bubble(f, ramp='slop', glass=(255, 140, 220, 80), line=None):
     s = Sprite(56, 56); sq = (0, 1, 0, -1)[f]
-    s.ell(28, 28, 22 + sq, 22 - sq, 'slop', r=9)
+    s.ell(28, 28, 22 + sq, 22 - sq, ramp, r=9)
     inner = s._down(s.m_ell(28, 28, 18.5 + sq, 18.5 - sq).astype(float)) > .5
-    s.a[inner] = (255, 140, 220, 80)
+    s.a[inner] = glass
     s.a[s._down(s.m_ell(20, 19, 4, 6, .7).astype(float)) > .5] = (255, 240, 252, 255)
     s.a[s._down(s.m_ell(15.6, 28, 1.6, 2.4, .1).astype(float)) > .5] = (255, 240, 252, 255)
-    a = s.a; return outline(a, G[0])
+    a = s.a; return outline(a, line or G[0])
 
 
 def arrow(i, ramp='gold'):
@@ -259,7 +259,7 @@ def sprites():
         for q in range(3):
             for g in range(3): o['slash%d_%d_%d' % (q, i, g)] = slash(i, g, q)
         for f in range(3): o['smear_%d_%d' % (i, f)] = smear(i, f)
-    for f in range(4): o['twinkle_%d' % f] = twinkle(f); o['twinkleT_%d' % f] = twinkle(f, '#b8fff4', '#4fe6d4'); o['twinkleP_%d' % f] = twinkle(f, '#ffcaf2', '#ff74d2'); o['bubble_%d' % f] = bubble(f); o['star_%d' % f] = bigstar(f)
+    for f in range(4): o['twinkle_%d' % f] = twinkle(f); o['twinkleT_%d' % f] = twinkle(f, '#b8fff4', '#4fe6d4'); o['twinkleP_%d' % f] = twinkle(f, '#ffcaf2', '#ff74d2'); o['bubble_%d' % f] = bubble(f); o['ride_%d' % f] = bubble(f, 'shirt', (150, 236, 255, 70), '#103a5c'); o['star_%d' % f] = bigstar(f)
     for r in (5, 7, 9, 11, 13, 16, 20, 28, 48): o['shadow_%d' % r] = shadow(r)
     for f in range(3): o['marker_%d' % f] = marker(f); o['bigmark_%d' % f] = bigmark(f)
     for k in ('a', 'b', 'stick'): o['btn_%s_0' % k] = button(k); o['btn_%s_1' % k] = button(k, 1)

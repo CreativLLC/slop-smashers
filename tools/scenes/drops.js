@@ -1,0 +1,7 @@
+// new parts on the ground: gold light, gold edge, arrow, word
+const mk = (lev, two, parts, n, grabs) => { T.G.level = lev; startRun(two); const G = T.G; G.time = 60; G.heroes.forEach((h, i) => { h.weapon = 1; h.x = 460 + i * 60; h.y = 470; h.guide = { move: 9, hop: 9, slam: 9 }; h.learned = 9; h.parts = parts.map(p => makePart(p, false)); h.inv = 9; }); for (const k in CFG.run.meet) { G.seen['meet_' + k] = true; Director.met[k] = true; } G.stats.grabs = grabs; UI.reset(); UI.ban = null; for (let i = 0; i < n; i++) Director.put(pick(['hand', 'hand', 'banana', 'steve', 'sign']), 470 + rnd(-130, 130), 480 + rnd(-90, 90), { st: 'walk' }); T.go(10); };
+const G = T.G; mk('medium', false, [], 4, 0); giftPart('hand', 580, 440, { vx: 0, vy: 0 }); T.go(8); snap('drop1'); T.go(50); snap('drop2');
+mk('medium', false, ['hand', 'sign'], 16, 5); giftPart('banana', 560, 520, { vx: 0, vy: 0 }); giftPart('legs', 380, 440, { vx: 0, vy: 0 }); T.go(60); snap('drop3');
+mk('easy', true, ['hand'], 8, 5); giftPart('sign', 600, 520, { vx: 0, vy: 0 }); T.go(60); snap('drop4');
+mk('medium', false, ['hand'], 6, 5); giftPart('hand', 900, 300, { vx: 0, vy: 0 }); T.go(40); snap('drop5');
+mk('medium', false, ['banana'], 6, 5); giftPart('sign', 540, 440, { vx: 0, vy: 0 }); dropPart('legs', false, 390, 520, { z: 0, vx: 0, vy: 0, vz: 70, knocked: true, owner: G.heroes[0], life: 6, lock: .1 }); T.go(40); snap('drop6');

@@ -25,6 +25,7 @@ const WORDS = {
   },
   meeting: ['QUICK MEETING!', 'ALL HANDS!', 'CIRCLE BACK!', 'PER MY LAST EMAIL!'],
   parade: { hand: 'HAND PARADE!', banana: 'BANANA BUNCH!', steve: 'TEAM MEETING!', sign: 'SIGNS OF TROUBLE!', bomb: 'FRUIT SALAD!' },
+  grab: 'GRAB IT!', wait: 'WAIT FOR ME!',
   partName: { hand: 'EXTRA HAND', legs: 'EXTRA LEGS', sign: 'BROKEN SIGN', banana: 'OLD BANANA' },
   firstPart: 'I can wear that! Two of the same go to the anvil.',
   lost: { hand: 'A HAND', legs: 'A LEG', sign: 'A SIGN', banana: 'A BANANA' },
