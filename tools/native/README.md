@@ -30,12 +30,15 @@ Then build `engine.node` again on the Pi and make the file `options` there with 
 - The game is on the card: `/mnt/mmc/Roms/PORTS/Slop Smashers.sh` (= `anbernic.sh`), `slop-smashers/`, `Imgs/Slop Smashers.png` (240x180). Menu: RA Game > PORTS. `log.txt` and `save.json` are in `slop-smashers/`.
 - Full copy for the card, also for other Anbernic H700 models: `dist/anbernic/`. Copy what is in it to `Roms/PORTS`.
 - `build-arm64.sh` builds `engine.node` on this PC (needs `pip install --target <folder> ziglang` and `include/node` from the Node arm64 download).
+- Volume buttons: the start file runs the helper of the system (`portsCtrl.dge`) next to the game. Without it the buttons do nothing in a game.
 - Buttons: list `ANBERNIC` in `run.js`. Quit: Select + Start or Menu + Start.
 - A start over SSH fails with "Can't create EGL window surface": the menu program leaves the screen in another mode. Its own start file (`/mnt/mod/ctrl/RA_launch.sh`) sets it right. So test the screen from the menu, or use `--dark`.
 - Speed without the screen: about 3 ms per picture, 288 pictures per second.
 
 ## Traps
 
+- A small picture that is drawn new in every frame and then put on the screen is slow here (the line round the hero did that: 30 instead of 48 pictures per second on a Pi 4 in a big crowd). Pictures that are made once and kept cost almost nothing (`halo` in `src/core.js`).
+- Speed tests: use `--full`. Without it the robot may have no slop near it, and the number says nothing.
 - A start over SSH has no access to the graphics chip (`renderD128` belongs to group `render`; only the user on the TV gets access). Then it runs on `llvmpipe`, slow. For tests: `sudo setpriv --reuid 1000 --regid 1000 --groups 1000,27,29,44,105,107 env HOME=/home/pi ./start.sh ...`
 - Stop the menu first: `sudo systemctl stop getty@tty1`. Start it again: `sudo systemctl start getty@tty1`.
 - Skia on ARM gives red first, on a PC maybe blue first. `run.js` measures it.

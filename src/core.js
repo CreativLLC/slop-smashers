@@ -34,11 +34,17 @@ function makeFlash() {
   g.drawImage(a, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = '#ffffff'; g.fillRect(0, 0, a.width, a.height); IMG.flash = c;
 }
 
+// HALO is a colour while a hero draws the line round him (src/find.js): then each picture is its own shape in this colour, 2 pixels bigger. Each shape is made once and kept.
+let HALO = ''; const halos = {}, AROUND = [[-2, 0], [2, 0], [0, -2], [0, 2], [-1, -1], [1, -1], [-1, 1], [1, 1]];
+function halo(name) {
+  const k = name + HALO; if (halos[k]) return halos[k]; const s = ATLAS[name], [c, g] = mkCanvas(s[2] + 4, s[3] + 4); for (const [a, b] of AROUND) g.drawImage(IMG.atlas, s[0], s[1], s[2], s[3], 2 + a, 2 + b, s[2], s[3]);
+  g.globalCompositeOperation = 'source-in'; g.fillStyle = HALO; g.fillRect(0, 0, s[2] + 4, s[3] + 4); return halos[k] = c;
+}
 // Draw sprite `name` with its full-canvas anchor (ax, ay in sprite pixels) at x, y.
 function spr(name, x, y, ax, ay, flip, img) {
   const s = ATLAS[name]; if (!s) return;
   if (ax === undefined) { ax = s[6] / 2; ay = s[7] / 2; }
-  x = Math.round(x); y = Math.round(y);
+  x = Math.round(x); y = Math.round(y); if (HALO) { ctx.drawImage(halo(name), Math.round(x + s[4] - ax) - 2, Math.round(y + s[5] - ay) - 2); return; }
   if (flip) {
     ctx.save(); ctx.translate(x, y); ctx.scale(-1, 1);
     ctx.drawImage(img || IMG.atlas, s[0], s[1], s[2], s[3], Math.round(s[4] - ax), Math.round(s[5] - ay), s[2], s[3]); ctx.restore();
@@ -48,7 +54,7 @@ function spr(name, x, y, ax, ay, flip, img) {
 function sprX(name, x, y, ax, ay, sx, sy, rot, img) {
   const s = ATLAS[name]; if (!s) return;
   if (ax === undefined || ax === null) { ax = s[6] / 2; ay = s[7] / 2; }
-  ctx.save(); ctx.translate(Math.round(x), Math.round(y)); if (rot) ctx.rotate(rot); ctx.scale(sx, sy);
+  ctx.save(); ctx.translate(Math.round(x), Math.round(y)); if (rot) ctx.rotate(rot); ctx.scale(sx, sy); if (HALO) { ctx.drawImage(halo(name), Math.round(s[4] - ax) - 2, Math.round(s[5] - ay) - 2); ctx.restore(); return; }
   ctx.drawImage(img || IMG.atlas, s[0], s[1], s[2], s[3], Math.round(s[4] - ax), Math.round(s[5] - ay), s[2], s[3]); ctx.restore();
 }
 

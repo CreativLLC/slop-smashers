@@ -4,7 +4,7 @@ const RUN = ['run0', 'run1', 'run2', 'run3', 'run4', 'run5'], SIGN_FAN = [6, 2, 
 class Hero {
   constructor(n, charId, srcs) {
     const c = CHARACTERS[charId]; Object.assign(this, { n, char: c, skin: c.skins[n], srcs, x: CFG.ANVIL.x + (n ? 26 : -2) + (G.two ? -14 : 0), y: CFG.ANVIL.y + 84, z: 0, vx: 0, vy: 0, vz: 0, face: 1, st: 'ground', t: 0, run: 0, parts: [], orbit: 0,
-      inv: 1.5, charge: 0, wasFull: false, combo: 0, best: 0, smashed: 0, made: 0, slams: 0, sq: 0, sqv: 0, spin: 0, spinV: 0, hcd: .5, mcd: 0, bbuf: 0, weapon: G.scene === 'play' ? -1 : 0, pressT: 9, used: false, learned: 0, late: 0, slip: false, lostIcon: null, sw: null, sl: null, buf: 0, rest: 0, hurtT: 0, farT: 0, trip: null, blink: 2, ouch: 0, help: 0, gone: false, r: 6, lift: 0, joy: 0, safe: 0, luck: LV('luck'), findT: 0, trail: [], guide: { move: 0, hop: 0, slam: 0 } });
+      inv: 1.5, charge: 0, wasFull: false, combo: 0, best: 0, smashed: 0, made: 0, slams: 0, sq: 0, sqv: 0, spin: 0, spinV: 0, hcd: .5, mcd: 0, bbuf: 0, weapon: G.scene === 'play' ? -1 : 0, pressT: 9, used: false, learned: 0, late: 0, slip: false, lostIcon: null, sw: null, sl: null, buf: 0, rest: 0, hurtT: 0, farT: 0, trip: null, covered: false, blink: 2, ouch: 0, help: 0, gone: false, r: 6, lift: 0, joy: 0, safe: 0, luck: LV('luck'), findT: 0, trail: [], guide: { move: 0, hop: 0, slam: 0 } });
     for (const [t, g] of c.startParts) this.parts.push(makePart(t, g));
   }
   wp() { return CFG.weapon[Math.max(0, this.weapon)]; }
@@ -191,7 +191,7 @@ class Hero {
     const me = () => { ctx.save(); ctx.translate(x, y); if (this.spin) { ctx.translate(0, -18); ctx.rotate(this.spin); ctx.translate(0, 18); } ctx.scale(this.face * (1 - this.sq * .7), 1 + this.sq);
     if (this.st === 'out' && this.z === 0) ctx.translate(16, -8);
     this.body(S, face, leg, ha, bob, mega, v, !!this.pose || this.st === 'craft' && !!G.craft && (G.craft.ph === 'sword' || G.craft.ph === 'part')); ctx.restore(); };
-    if (mega) me(); else { const c = Find.paint(this, x, y, me); if (!gone) ctx.drawImage(c, this.line.x, this.line.y); Find.over(this); } if (gone) return;
+    if (mega) me(); else Find.paint(this, x, y, me, gone); if (gone) return;
     if (this.farT > .2) this.ball(x, y - 20, .35 + .65 * Math.min(1, this.farT / CFG.apart.wait));
     if (this.sw && this.sw.t > .08 && this.sw.t < .24 && this.weapon > 0) { const w = this.wp(), f = this.sw.t < .15 ? 0 : this.sw.t < .195 ? 1 : 2, i = Math.round((this.sw.l + 1.25) / TAU * 16) & 15, k = (w.reach + 4) / [44, 58, 78][w.slash]; sprX('slash' + w.slash + '_' + i + '_' + f, x, y - 14 - this.lift, null, null, this.face * k, k * .92, 0); }
     else if (this.sw && this.sw.t > .08 && this.sw.t < .24) { const f = this.sw.t < .15 ? 0 : this.sw.t < .195 ? 1 : 2, i = Math.round((this.sw.l + .15) / TAU * 16) & 15; spr('smear_' + i + '_' + f, x - this.face * 3, y - 14 - this.lift, 42, 42, this.face < 0); }
